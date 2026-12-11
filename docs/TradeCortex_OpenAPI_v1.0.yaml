@@ -1,0 +1,5865 @@
+openapi: 3.1.1
+info:
+  title: TradeCortex API
+  version: 1.0.0
+  description: TC27 first-release contract approved by Sam on 11 December 2026. The approved baseline includes PRD, SRS, SDD and
+    DDD v1.0. The public academy, Student Portal and Admin Dashboard share this interface. Use the relative base
+    path on the authorised TradeCortex origin.
+servers:
+- url: /api/v1
+  description: Relative to the authorised TradeCortex origin
+tags:
+- name: Public academy
+- name: Identity
+- name: Student Portal
+- name: Contributors
+- name: Admissions admin
+- name: Teaching admin
+- name: Publishing admin
+- name: Reviews admin
+paths:
+  /public/home:
+    get:
+      tags:
+      - Public academy
+      operationId: readHome
+      summary: Read the landing page
+      description: Return the selected home revision and optional YouTube video ID. The page loads the player after
+        Play is selected.
+      security: []
+      x-actor: Public
+      responses:
+        '200':
+          description: Published home content
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /public/about:
+    get:
+      tags:
+      - Public academy
+      operationId: readFounder
+      summary: Read About Sam
+      description: Return the published profile. Resolve the approved photo through the optional same-origin path.
+      security: []
+      x-actor: Public
+      responses:
+        '200':
+          description: Published founder profile
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Founder'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /public/about/photo:
+    get:
+      tags:
+      - Public academy
+      operationId: readFounderPhoto
+      summary: Open the approved founder photo
+      description: Serve the currently approved profile photo referenced by the published founder revision.
+      security: []
+      x-actor: Public
+      responses:
+        '200':
+          description: Approved image
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            X-Content-Type-Options:
+              description: Prevent content type sniffing.
+              schema:
+                const: nosniff
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /public/guides:
+    get:
+      tags:
+      - Public academy
+      operationId: listGuides
+      summary: List published beginner guides
+      description: Return an empty items array when guides are pending.
+      security: []
+      x-actor: Public
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Published guide cards
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuideList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /public/guides/{slug}:
+    get:
+      tags:
+      - Public academy
+      operationId: readGuide
+      summary: Read a beginner guide
+      description: Return the approved written lesson and, when available, its approved YouTube tutorial link.
+      security: []
+      x-actor: Public
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+      responses:
+        '200':
+          description: Published guide
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guide'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /public/cohorts/{cohortCode}:
+    get:
+      tags:
+      - Public academy
+      operationId: readCohortProgramme
+      summary: Read the TC27 programme
+      description: Show the published TC27 copy, three months of teaching and three months of guidance, and selected
+        public schedule values. A null start or phase date is pending. Display in Africa/Lagos. The enquiry action
+        is present only when configured.
+      security: []
+      x-actor: Public
+      parameters:
+      - name: cohortCode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+      responses:
+        '200':
+          description: Published programme and schedule
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCohort'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /public/mentorships:
+    get:
+      tags:
+      - Public academy
+      operationId: listMentorships
+      summary: List earlier Trade Like Sam mentorships
+      description: Return only published mentorship entries. Use the mentorship slug to filter its public reviews.
+      security: []
+      x-actor: Public
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Published mentorships
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MentorshipList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /public/reviews:
+    get:
+      tags:
+      - Public academy
+      operationId: listReviews
+      summary: List published reviews
+      description: Return each currently published revision with current consent and only approved evidence paths.
+        A list may be empty.
+      security: []
+      x-actor: Public
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - in: query
+        name: mentorshipSlug
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+      responses:
+        '200':
+          description: Consented reviews
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicReviewList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /public/reviews/{reviewId}/evidence/{evidenceId}:
+    get:
+      tags:
+      - Public academy
+      operationId: readReviewEvidence
+      summary: Read approved review evidence
+      description: Recheck publication, current consent, revision and approved derivative ownership for this request.
+        Stream the display derivative. Return the same unavailable response after withdrawal.
+      security: []
+      x-actor: Public
+      parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: evidenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Approved display image
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            X-Content-Type-Options:
+              description: Prevent content type sniffing.
+              schema:
+                const: nosniff
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /enquiries:
+    post:
+      tags:
+      - Public academy
+      operationId: createEnquiry
+      summary: Submit a TC27 enquiry
+      description: Validate and normalise the form and confirm receipt after the transaction commits. A repeat form
+        submission may be a separate enquiry. An enquiry never grants a cohort place.
+      security: []
+      x-actor: Public
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnquiryForm'
+            example:
+              name: Example Learner
+              email: learner@example.invalid
+              message: I would like to know when TC27 opens.
+      responses:
+        '201':
+          description: Enquiry recorded
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnquiryReceipt'
+              example:
+                status: received
+                receivedAt: '2027-01-06T09:30:00Z'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /auth/session:
+    get:
+      tags:
+      - Identity
+      operationId: readSession
+      summary: Read the current session state
+      description: Return visitor for an absent or invalid session. Return verified TOTP factor IDs and labels only
+        to the founder who owns them.
+      security:
+      - {}
+      - SessionCookie: []
+      x-actor: Public or signed in
+      responses:
+        '200':
+          description: Session state
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionState'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /auth/sign-in:
+    post:
+      tags:
+      - Identity
+      operationId: signIn
+      summary: Sign in with a verified email
+      description: Verify credentials through Supabase Auth. Return one generic credential failure. A founder at
+        aal1 must finish multi-factor verification before admin access.
+      security: []
+      x-actor: Public
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+      responses:
+        '200':
+          description: Signed-in state
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionState'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - INVALID_CREDENTIALS
+  /auth/sign-out:
+    post:
+      tags:
+      - Identity
+      operationId: signOut
+      summary: Sign out the current browser
+      description: End the current Auth session and clear account and scoped flow cookies. An already signed-out
+        request can return the same response.
+      security:
+      - {}
+      - SessionCookie: []
+      x-actor: Public or signed in
+      x-same-origin-required: true
+      responses:
+        '204':
+          description: Signed out
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /auth/recovery:
+    post:
+      tags:
+      - Identity
+      operationId: requestRecovery
+      summary: Request account recovery
+      description: Use the same acknowledgement for registered and unregistered addresses. Use the configured recovery
+        origin and sender. Apply account and network rate controls with consistent public behaviour.
+      security: []
+      x-actor: Public
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailAddress'
+      responses:
+        '202':
+          description: Request accepted
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgement'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /auth/recovery/verify:
+    post:
+      tags:
+      - Identity
+      operationId: verifyRecovery
+      summary: Verify the recovery proof
+      description: Verify a Supabase recovery proof and create a short-lived recovery-only session. Keep the provider
+        session scoped to recovery until the password is updated.
+      security: []
+      x-actor: Public
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryProof'
+      responses:
+        '200':
+          description: Recovery session established
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopedSession'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /auth/recovery/complete:
+    post:
+      tags:
+      - Identity
+      operationId: completeRecovery
+      summary: Set a replacement password
+      description: Apply the configured Auth password policy. Update the verified identity through Auth, end the
+        recovery session and prompt for regular sign-in.
+      security:
+      - RecoveryCookie: []
+      x-actor: Scoped recovery
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '204':
+          description: Password reset completed
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /auth/mfa/enrol:
+    post:
+      tags:
+      - Identity
+      operationId: enrolFounderFactor
+      summary: Enrol the founder’s first factor
+      description: Require the current founder role and a recent password-authenticated session. Initial enrolment
+        creates one TOTP factor. Finish with challenge and verification. Factor replacement needs an existing AAL2
+        session and the founder recovery process.
+      security:
+      - SessionCookie: []
+      x-actor: Verified session
+      x-same-origin-required: true
+      responses:
+        '201':
+          description: Pending factor. Treat the provisioning URI as a secret.
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaEnrollment'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - FACTOR_ENROLMENT_UNAVAILABLE
+  /auth/mfa/challenge:
+    post:
+      tags:
+      - Identity
+      operationId: challengeFounderFactor
+      summary: Start a founder factor challenge
+      description: Challenge a factor attached to the signed-in founder, including the pending factor during initial
+        enrolment.
+      security:
+      - SessionCookie: []
+      x-actor: Verified session
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaChallengeRequest'
+      responses:
+        '201':
+          description: Challenge issued
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaChallenge'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /auth/mfa/verify:
+    post:
+      tags:
+      - Identity
+      operationId: verifyFounderFactor
+      summary: Verify the founder’s factor
+      description: Verify the challenge and code with Auth. Confirm the upgraded aal2 session before returning success.
+      security:
+      - SessionCookie: []
+      x-actor: Verified session
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerification'
+      responses:
+        '200':
+          description: Updated assurance
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionState'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - FACTOR_CHALLENGE_UNAVAILABLE
+  /invitations/prepare:
+    post:
+      tags:
+      - Identity
+      operationId: prepareStudentSetup
+      summary: Open a student setup session
+      description: Check the opaque setup token against the current generation and expiry. Store the scoped invitation
+        proof in an HttpOnly cookie. Preparation leaves the invitation unconsumed.
+      security: []
+      x-actor: Public
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenProof'
+      responses:
+        '200':
+          description: Setup session established
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopedSession'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /invitations/accept:
+    post:
+      tags:
+      - Identity
+      operationId: acceptStudentInvitation
+      summary: Activate the approved enrolment
+      description: A new identity follows create_account. The use_current_account mode requires fresh verified sign-in
+        for the intended email. Recheck the claim, cohort and generation at commit, then bind, activate and consume
+        once. A create-account response can require sign-in after activation.
+      security:
+      - SetupCookie: []
+      - SetupCookie: []
+        SessionCookie: []
+      x-actor: Scoped setup
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptance'
+      responses:
+        '200':
+          description: Enrolment activated
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activation'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - SIGN_IN_TO_CONTINUE
+      - SETUP_IN_PROGRESS
+  /student/dashboard:
+    get:
+      tags:
+      - Student Portal
+      operationId: readStudentDashboard
+      summary: Read cohort and community status
+      description: Verified linked students can see their own enrolment and group status. Return community eligibility
+        independently of class and replay access.
+      security:
+      - SessionCookie: []
+      x-actor: Eligible student
+      responses:
+        '200':
+          description: Student’s own status
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDashboard'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /student/cohorts/{cohortCode}/lessons:
+    get:
+      tags:
+      - Student Portal
+      operationId: listStudentLessons
+      summary: List private cohort lessons
+      description: Require active enrolment in this cohort. Return published past and upcoming lesson cards, with
+        null start times for pending classes.
+      security:
+      - SessionCookie: []
+      x-actor: Eligible student
+      parameters:
+      - name: cohortCode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Cohort lesson cards
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentLessonList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /student/lessons/{lessonId}:
+    get:
+      tags:
+      - Student Portal
+      operationId: readStudentLesson
+      summary: Read the selected lesson
+      description: Check active enrolment and publication. Return lesson details and action availability. The join
+        or replay route resolves its destination separately.
+      security:
+      - SessionCookie: []
+      x-actor: Eligible student
+      parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Lesson and action status
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentLesson'
+              example:
+                id: 2f53417a-a488-49b8-997d-c6770059fc77
+                cohortCode: TC27
+                title: Market Structure
+                topic: Technical analysis
+                startsAt: null
+                timeZone: Africa/Lagos
+                notes: Mark the swing highs and lows.
+                materials: []
+                joinStatus: pending
+                replayStatus: available
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /student/cohorts/{cohortCode}/telegram/join:
+    post:
+      tags:
+      - Student Portal
+      operationId: requestClassGroupJoin
+      summary: Request private group access
+      description: Check active enrolment and the configured current group. Record awaiting approval for a new or
+        retryable request, preserve an existing approval, and hand off to the configured approval-based invite if
+        an application is needed.
+      security:
+      - SessionCookie: []
+      x-actor: Eligible student
+      x-same-origin-required: true
+      parameters:
+      - name: cohortCode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+      responses:
+        '303':
+          description: Continue to the approval-based Telegram invite
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Location:
+              description: Exact authorised Telegram destination.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 2048
+                format: uri
+                pattern: ^https://t\.me/
+            Referrer-Policy:
+              description: Suppress the referrer on handoff.
+              schema:
+                const: no-referrer
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - GROUP_INVITE_UNAVAILABLE
+  /student/lessons/{lessonId}/join:
+    get:
+      tags:
+      - Student Portal
+      operationId: openLiveClass
+      summary: Open the live class
+      description: Check the published lesson, active same-cohort enrolment, recorded membership approval and the
+        current class-group destination.
+      security:
+      - SessionCookie: []
+      x-actor: Eligible student
+      parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '302':
+          description: Redirect to the selected lesson’s live destination
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Location:
+              description: Exact authorised Telegram destination.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 2048
+                format: uri
+                pattern: ^https://t\.me/
+            Referrer-Policy:
+              description: Suppress the referrer on handoff.
+              schema:
+                const: no-referrer
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - GROUP_APPROVAL_REQUIRED
+      - LIVE_LINK_PENDING
+  /student/lessons/{lessonId}/replay:
+    get:
+      tags:
+      - Student Portal
+      operationId: openLessonReplay
+      summary: Open the exact replay post
+      description: Check the published lesson, current replay record, active same-cohort enrolment, effective replay
+        grant and approved membership for the group referenced by the replay. Telegram verifies actual group membership
+        when the browser opens the post.
+      security:
+      - SessionCookie: []
+      x-actor: Eligible student
+      parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '302':
+          description: Redirect to the exact approved Telegram post
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Location:
+              description: Exact authorised Telegram destination.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 2048
+                format: uri
+                pattern: ^https://t\.me/
+            Referrer-Policy:
+              description: Suppress the referrer on handoff.
+              schema:
+                const: no-referrer
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - GROUP_APPROVAL_REQUIRED
+      - REPLAY_PENDING
+      - REPLAY_OUTSIDE_ACCESS_PERIOD
+  /student/community/invitation:
+    post:
+      tags:
+      - Student Portal
+      operationId: issueCommunityInvite
+      summary: Open the lifetime community invite
+      description: Require a verified linked identity, an effective community entitlement and a configured invitation.
+        Record first issue once. Replay and class status are independent of this decision.
+      security:
+      - SessionCookie: []
+      x-actor: Eligible student
+      x-same-origin-required: true
+      responses:
+        '303':
+          description: Continue to the lifetime mentees’ group
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Location:
+              description: Exact authorised Telegram destination.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 2048
+                format: uri
+                pattern: ^https://t\.me/
+            Referrer-Policy:
+              description: Suppress the referrer on handoff.
+              schema:
+                const: no-referrer
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - COMMUNITY_INVITE_UNAVAILABLE
+  /review-invitations/prepare:
+    post:
+      tags:
+      - Contributors
+      operationId: prepareReviewForm
+      summary: Open the invited review form
+      description: Validate the current review token, bind a scoped session to one review and return the active
+        consent notice version and evidence limits. Opening the form leaves the invite unconsumed.
+      security: []
+      x-actor: Public
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenProof'
+      responses:
+        '200':
+          description: Scoped review form
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewForm'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /review-submission:
+    get:
+      tags:
+      - Contributors
+      operationId: readReviewForm
+      summary: Read current upload and consent status
+      description: Read only the open revision and its reserved evidence for this invited contributor.
+      security:
+      - ReviewCookie: []
+      x-actor: Scoped reviewer
+      responses:
+        '200':
+          description: Current form state
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewForm'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /review-submission/evidence/{evidenceId}:
+    put:
+      tags:
+      - Contributors
+      operationId: reserveReviewEvidence
+      summary: Reserve one private evidence upload
+      description: Use a client-generated UUID for the intended reservation. Check the draft, current invitation,
+        limits and claimed type. Issue a single-object signed upload capability without overwrite permission. Retry
+        the same still-valid reservation with the same ID and metadata.
+      security:
+      - ReviewCookie: []
+      x-actor: Scoped reviewer
+      x-same-origin-required: true
+      parameters:
+      - name: evidenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvidenceUploadRequest'
+      responses:
+        '200':
+          description: Private Storage grant
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceUploadGrant'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - EVIDENCE_LIMIT_REACHED
+      - EVIDENCE_RESERVATION_CONFLICT
+    delete:
+      tags:
+      - Contributors
+      operationId: discardReviewEvidence
+      summary: Discard an attachment before submission
+      description: Queue cleanup of this draft’s object and revoke its use in the submission. A replayed request
+        may return the same success for the same object in this draft.
+      security:
+      - ReviewCookie: []
+      x-actor: Scoped reviewer
+      x-same-origin-required: true
+      parameters:
+      - name: evidenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Evidence removed from draft
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /review-submission/evidence/{evidenceId}/verify:
+    post:
+      tags:
+      - Contributors
+      operationId: verifyReviewEvidence
+      summary: Verify uploaded evidence
+      description: Match the reserved object and open revision. Check image bytes, limits and type. Re-encode a
+        display derivative with metadata stripped. Only ready evidence can be attached. A retry can return the existing
+        ready state.
+      security:
+      - ReviewCookie: []
+      x-actor: Scoped reviewer
+      x-same-origin-required: true
+      parameters:
+      - name: evidenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Validated evidence ready
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceState'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - UPLOAD_PENDING
+      - EVIDENCE_INVALID
+  /review-submission/submit:
+    post:
+      tags:
+      - Contributors
+      operationId: submitInvitedReview
+      summary: Submit feedback for moderation
+      description: Verify the current invitation generation, open review state, consent notice version and each
+        selected ready upload. Seal the text, evidence selection and consent, consume the invite and queue the revision
+        for Sam’s review in one transaction.
+      security:
+      - ReviewCookie: []
+      x-actor: Scoped reviewer
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewSubmission'
+      responses:
+        '200':
+          description: Revision pending moderation
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            Set-Cookie:
+              description: The response may set or clear the correctly scoped Secure, HttpOnly session cookie. Multiple
+                Set-Cookie header fields may be emitted.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReceipt'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '410':
+          $ref: '#/components/responses/Problem410'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - CONSENT_NOTICE_CHANGED
+      - EVIDENCE_NOT_READY
+  /admin/enquiries:
+    get:
+      tags:
+      - Admissions admin
+      operationId: listAdminEnquiries
+      summary: List enquiries for Sam
+      description: Read the founder inbox. Apply an optional status filter and a stable received-time and ID order.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - new
+          - reviewed
+          - linked
+          - closed
+      responses:
+        '200':
+          description: Enquiry inbox
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnquiryList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/enquiries/{enquiryId}:
+    get:
+      tags:
+      - Admissions admin
+      operationId: readAdminEnquiry
+      summary: Read an enquiry
+      description: Return the enquiry and current version for a founder update.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - name: enquiryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Enquiry detail
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnquiry'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    patch:
+      tags:
+      - Admissions admin
+      operationId: updateAdminEnquiry
+      summary: Mark an enquiry reviewed or closed
+      description: Check the current enquiry state and version. A closed previously linked enquiry may retain its
+        enrolment reference until approved cleanup.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: enquiryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnquiryUpdate'
+      responses:
+        '200':
+          description: Committed enquiry state
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnquiry'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/enrolments:
+    post:
+      tags:
+      - Admissions admin
+      operationId: approveEnrolment
+      summary: Approve a place and queue setup mail
+      description: Create or find the profile and unique cohort enrolment. With an enquiry ID, use the contact details
+        recorded on that enquiry and link it. Commit invitation and outbox work together for new invited enrolments.
+        Repeated approval returns the existing enrolment. Explicit invitation recovery handles failed or expired
+        invites.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolmentApproval'
+      responses:
+        '201':
+          description: Enrolment and initial invitation recorded
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnrolment'
+        '200':
+          description: Existing enrolment reused
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnrolment'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    get:
+      tags:
+      - Admissions admin
+      operationId: listAdminEnrolments
+      summary: List the cohort roster
+      description: Filter by cohort and optionally by enrolment state. The roster shows current recorded Telegram
+        approval and outstanding removals.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - in: query
+        name: cohortCode
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+        required: true
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - invited
+          - active
+          - paused
+          - ended
+      responses:
+        '200':
+          description: Cohort roster
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnrolmentList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/enrolments/{enrolmentId}:
+    get:
+      tags:
+      - Admissions admin
+      operationId: readAdminEnrolment
+      summary: Read enrolment and delivery status
+      description: Return this enrolment, invitation state, current group and recorded memberships without invitation
+        or delivery secrets.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - name: enrolmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current enrolment and version
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnrolment'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    patch:
+      tags:
+      - Admissions admin
+      operationId: updateEnrolmentState
+      summary: Pause, restore or end class access
+      description: Apply a permitted transition. Restore an eligible paused enrolment to active. Pausing or ending
+        blocks portal class actions and flags Telegram removal when required.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: enrolmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrolmentUpdate'
+      responses:
+        '200':
+          description: Committed enrolment
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnrolment'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/enrolments/{enrolmentId}/invitation:
+    post:
+      tags:
+      - Admissions admin
+      operationId: recoverStudentInvitation
+      summary: Retry or replace the setup invitation
+      description: retry_delivery requeues a send for the same current generation within the safe provider window.
+        replace supersedes the prior generation, stops its pending work and queues a new invitation. Both require
+        an eligible pending enrolment.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: enrolmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationRecovery'
+      responses:
+        '202':
+          description: Invitation work queued
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnrolment'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - REPLACEMENT_REQUIRED
+  /admin/enrolments/{enrolmentId}/telegram-membership:
+    put:
+      tags:
+      - Admissions admin
+      operationId: recordTelegramMembership
+      summary: Record a Telegram membership decision
+      description: Sam records approval after verifying the student in the current private group. Sam records removal
+        after completing it in Telegram, including for a retired group. Confirm the group belongs to the enrolment’s
+        cohort.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: enrolmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipDecision'
+      responses:
+        '200':
+          description: Committed membership state
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnrolment'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/enrolments/{enrolmentId}/replay-entitlement:
+    put:
+      tags:
+      - Admissions admin
+      operationId: setReplayEntitlement
+      summary: Set or revoke replay eligibility
+      description: Apply the confirmed replay policy. A time-limited grant is effective from the start up to the
+        exclusive end. Open-ended access needs a configured policy. Record any class removal due under that policy.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: enrolmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplayEntitlement'
+      responses:
+        '200':
+          description: Committed replay entitlement
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEnrolment'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/community/entitlements/{profileId}:
+    put:
+      tags:
+      - Admissions admin
+      operationId: grantLifetimeCommunity
+      summary: Set lifetime community eligibility
+      description: Grant eligibility to an approved profile in the configured general mentees’ group. A repeat with
+        the same effective time leaves the existing grant and first-issue time intact. A conflicting correction
+        requires the founder to resolve the recorded grant.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: profileId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommunityGrant'
+      responses:
+        '200':
+          description: Lifetime entitlement
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityEntitlement'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/cohorts/{cohortCode}/lessons:
+    get:
+      tags:
+      - Teaching admin
+      operationId: listAdminLessons
+      summary: List all lesson states
+      description: Return the cohort’s draft, published and withdrawn lessons for management.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - name: cohortCode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Lesson workspace
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLessonList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    post:
+      tags:
+      - Teaching admin
+      operationId: createAdminLesson
+      summary: Create a lesson
+      description: Save the proposed lesson and its schedule position. Validate class-group targeting and required
+        publication fields. An occupied cohort position conflicts with a second creation.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: cohortCode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonEdit'
+      responses:
+        '201':
+          description: Lesson created
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLesson'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/lessons/{lessonId}:
+    get:
+      tags:
+      - Teaching admin
+      operationId: readAdminLesson
+      summary: Read the selected lesson for editing
+      description: Return the lesson, current replay and strong ETag to the authorised founder.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Lesson management detail
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLesson'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    put:
+      tags:
+      - Teaching admin
+      operationId: updateAdminLesson
+      summary: Save or publish lesson details
+      description: Replace the editable lesson fields after the version check. Show schedules publicly only when
+        the lesson is published, selected for the public view and the programme is published.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonEdit'
+      responses:
+        '200':
+          description: Committed lesson
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLesson'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/lessons/{lessonId}/replay:
+    put:
+      tags:
+      - Teaching admin
+      operationId: publishLessonReplay
+      summary: Publish or replace a private replay
+      description: Require the selected published lesson, current group and a verified private Telegram message
+        link. Parse message and topic references, check the configured chat and keep the previous publication on
+        a failed update.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplayPublication'
+      responses:
+        '200':
+          description: Replay saved to the selected lesson
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLesson'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - INVALID_REPLAY_DESTINATION
+    delete:
+      tags:
+      - Teaching admin
+      operationId: withdrawLessonReplay
+      summary: Withdraw the selected lesson’s replay
+      description: Remove its current publication and record the activity. Subsequent website replay requests recheck
+        the current record.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: lessonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Updated lesson with no current replay
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLesson'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/content:
+    get:
+      tags:
+      - Publishing admin
+      operationId: listAdminContent
+      summary: List content for editing
+      description: Return draft and published revision metadata to the founder, with an optional kind filter.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - home
+          - founder
+          - guide
+          - mentorship
+          - cohort
+      responses:
+        '200':
+          description: Content workspace
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminContentList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    post:
+      tags:
+      - Publishing admin
+      operationId: createContentEntry
+      summary: Create a content entry and draft
+      description: Validate the permitted content kind, slug, cohort binding and fields. Return a conflict if the
+        entry already exists.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentCreate'
+      responses:
+        '201':
+          description: Draft entry created
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminContent'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/content/{entryId}:
+    get:
+      tags:
+      - Publishing admin
+      operationId: readAdminContent
+      summary: Read the draft and published revisions
+      description: Read only this content entry’s current pointers and versions.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Editable content entry
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminContent'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/content/{entryId}/draft:
+    put:
+      tags:
+      - Publishing admin
+      operationId: saveContentDraft
+      summary: Save a content draft revision
+      description: Create a new draft revision when content changes. The public view continues to use the published
+        pointer until publication.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentDraft'
+      responses:
+        '200':
+          description: Saved draft and current publication
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminContent'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/content/{entryId}/publication:
+    put:
+      tags:
+      - Publishing admin
+      operationId: publishContentRevision
+      summary: Publish the selected revision
+      description: Require a current revision belonging to the selected entry. Accept phase dates only on a cohort
+        entry. Commit the revision, confirmed phase dates and activity together.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentPublication'
+      responses:
+        '200':
+          description: Published revision
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminContent'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/reviews:
+    get:
+      tags:
+      - Reviews admin
+      operationId: listAdminReviews
+      summary: List reviews for moderation
+      description: Return review revisions and eligibility details only to the founder. An optional state filter
+        limits the queue.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - in: query
+        name: state
+        schema:
+          type: string
+          enum:
+          - invited
+          - pending
+          - returned
+          - published
+          - withdrawn
+      responses:
+        '200':
+          description: Review workspace
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReviewList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/reviews/{reviewId}:
+    put:
+      tags:
+      - Reviews admin
+      operationId: registerReviewEligibility
+      summary: Record review eligibility
+      description: Use a client-generated review UUID after Sam verifies the mentoring relationship. Repeating the
+        same eligibility data for that ID returns the existing review. A different relationship for that ID conflicts.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewEligibility'
+      responses:
+        '201':
+          description: Eligible review record created
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReview'
+        '200':
+          description: Existing record reused
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReview'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    get:
+      tags:
+      - Reviews admin
+      operationId: readAdminReview
+      summary: Read the submission and its consent
+      description: Return the latest submitted revision, its consent metadata and permitted evidence preview paths.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Moderation detail
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReview'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    patch:
+      tags:
+      - Reviews admin
+      operationId: moderateReview
+      summary: Publish, return or withdraw a review
+      description: Check the selected submitted revision and applicable moderation state. Publishing requires current
+        consent and may select a subset of that revision’s validated, consented evidence. A withdrawal clears publication,
+        stops public retrieval and flags cleanup. Recording a contributor’s withdrawal also revokes consent for
+        that revision.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewDecision'
+      responses:
+        '200':
+          description: Committed moderation state
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReview'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '415':
+          $ref: '#/components/responses/Problem415'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      x-problem-codes:
+      - CONSENT_REQUIRED
+  /admin/reviews/{reviewId}/invitation:
+    post:
+      tags:
+      - Reviews admin
+      operationId: issueContributorInvite
+      summary: Issue or replace a review invitation
+      description: Require a review eligible for submission or correction and a current version. Return the share
+        URL at issuance for Sam to deliver privately. If the URL is lost, refresh the review and replace its invitation.
+        Never return a previous raw token.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      x-same-origin-required: true
+      parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '201':
+          description: New scoped contributor link
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            ETag:
+              description: Current version of the admin resource.
+              schema:
+                type: string
+                minLength: 1
+                maxLength: 96
+                pattern: ^"[A-Za-z0-9_-]+"$
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedReviewInvite'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '412':
+          $ref: '#/components/responses/Problem412'
+        '428':
+          $ref: '#/components/responses/Problem428'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/reviews/{reviewId}/evidence/{evidenceId}:
+    get:
+      tags:
+      - Reviews admin
+      operationId: previewReviewEvidence
+      summary: Preview private review evidence
+      description: Verify the founder, selected review and evidence relationship. Stream the validated display derivative
+        to the authorised moderation view.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: evidenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private display derivative
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+            X-Content-Type-Options:
+              description: Prevent content type sniffing.
+              schema:
+                const: nosniff
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /admin/activity:
+    get:
+      tags:
+      - Reviews admin
+      operationId: listAdminActivity
+      summary: Read the administrative activity log
+      description: Return audited actor, action, target and time. Apply optional target filters. Keep credentials,
+        invitation material and private destinations outside the response.
+      security:
+      - SessionCookie: []
+      x-actor: Founder admin and AAL2
+      x-required-assurance: aal2
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - in: query
+        name: targetKind
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 80
+      - in: query
+        name: targetId
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Activity events
+          headers:
+            Cache-Control:
+              description: Disable browser and shared caching.
+              schema:
+                const: no-store
+            X-Request-Id:
+              description: Opaque diagnostic ID. Correlates with the Problem body.
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityList'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '500':
+          $ref: '#/components/responses/Problem500'
+        '503':
+          $ref: '#/components/responses/Problem503'
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: tc_session
+      description: Logical HttpOnly Supabase-backed session cookie. SSR transport can chunk its values. Verify the
+        session and current application access server-side.
+    SetupCookie:
+      type: apiKey
+      in: cookie
+      name: __Secure-tc-setup
+      description: Short-lived proof scoped to the current approved student invitation.
+    ReviewCookie:
+      type: apiKey
+      in: cookie
+      name: __Secure-tc-review
+      description: Short-lived proof scoped to one current review invitation.
+    RecoveryCookie:
+      type: apiKey
+      in: cookie
+      name: __Secure-tc-recovery
+      description: Short-lived recovery-only proof for a verified Auth identity.
+  parameters:
+    Limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    Cursor:
+      in: query
+      name: cursor
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+      description: Opaque cursor scoped to this route, filters and caller.
+    IfMatch:
+      in: header
+      name: If-Match
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 96
+        pattern: ^"[A-Za-z0-9_-]+"$
+      description: Strong ETag from the corresponding admin detail response. An asterisk is rejected.
+  responses:
+    Problem400:
+      description: Malformed request. General code INVALID_REQUEST.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem401:
+      description: Verified session or credentials required. General code SIGN_IN_REQUIRED.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+        WWW-Authenticate:
+          description: Application cookie-session challenge. Sign in through TradeCortex.
+          schema:
+            const: Session realm="TradeCortex"
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem403:
+      description: Permission or assurance check failed. General code ACCESS_DENIED.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem404:
+      description: Resource unavailable. General code RESOURCE_UNAVAILABLE.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem409:
+      description: Action unavailable for the current state. General code STATE_CONFLICT.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            code: STATE_CONFLICT
+            requestId: 9d3f25c7-442f-4877-8dc7-ae3393b6ef1e
+            detail: This action is unavailable in the current state.
+    Problem410:
+      description: Invitation, proof or upload reservation unavailable. General code CAPABILITY_UNAVAILABLE.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem412:
+      description: Record changed since it was loaded. General code STALE_RECORD.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem415:
+      description: Unsupported request media type. General code UNSUPPORTED_MEDIA_TYPE.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem422:
+      description: A request field or related record is invalid. General code VALIDATION_FAILED.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem428:
+      description: Current record version required. General code PRECONDITION_REQUIRED.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem429:
+      description: Too many requests. General code RATE_LIMITED.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+        Retry-After:
+          description: Whole seconds until a retry is appropriate when supplied. Required for 429.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem500:
+      description: Unexpected server error. General code INTERNAL_ERROR.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem503:
+      description: Service temporarily unavailable. General code TEMPORARILY_UNAVAILABLE.
+      headers:
+        Cache-Control:
+          description: Disable browser and shared caching.
+          schema:
+            const: no-store
+        X-Request-Id:
+          description: Opaque diagnostic ID. Correlates with the Problem body.
+          schema:
+            type: string
+            format: uuid
+        Retry-After:
+          description: Whole seconds until a retry is appropriate when supplied. Required for 429.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          minLength: 1
+          maxLength: 300
+          format: uri-reference
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[A-Z][A-Z0-9_]*$
+        requestId:
+          type: string
+          format: uuid
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 300
+        invalidFields:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              field:
+                type: string
+                minLength: 1
+                maxLength: 120
+              message:
+                type: string
+                minLength: 1
+                maxLength: 240
+            required:
+            - field
+            - message
+          maxItems: 50
+      required:
+      - type
+      - title
+      - status
+      - code
+      - requestId
+    Acknowledgement:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          const: accepted
+      required:
+      - status
+    SessionState:
+      type: object
+      additionalProperties: false
+      properties:
+        actor:
+          type: string
+          enum:
+          - visitor
+          - account
+          - founder_admin
+        assuranceLevel:
+          anyOf:
+          - type: string
+            enum:
+            - aal1
+            - aal2
+          - type: 'null'
+        verifiedFactors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              label:
+                type: string
+                minLength: 1
+                maxLength: 80
+            required:
+            - id
+            - label
+      required:
+      - actor
+      - assuranceLevel
+      - verifiedFactors
+    SignIn:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+          format: email
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+          format: password
+      required:
+      - email
+      - password
+    EmailAddress:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+          format: email
+      required:
+      - email
+    TokenProof:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 512
+          writeOnly: true
+      required:
+      - token
+    RecoveryProof:
+      type: object
+      additionalProperties: false
+      properties:
+        tokenHash:
+          type: string
+          minLength: 20
+          maxLength: 512
+          writeOnly: true
+      required:
+      - tokenHash
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+          format: password
+      required:
+      - password
+    MfaEnrollment:
+      type: object
+      additionalProperties: false
+      properties:
+        factorId:
+          type: string
+          format: uuid
+        totpUri:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: ^otpauth://totp/
+      required:
+      - factorId
+      - totpUri
+    MfaChallengeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        factorId:
+          type: string
+          format: uuid
+      required:
+      - factorId
+    MfaChallenge:
+      type: object
+      additionalProperties: false
+      properties:
+        challengeId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - challengeId
+      - expiresAt
+    MfaVerification:
+      type: object
+      additionalProperties: false
+      properties:
+        factorId:
+          type: string
+          format: uuid
+        challengeId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: ^[0-9]{6}$
+          writeOnly: true
+      required:
+      - factorId
+      - challengeId
+      - code
+    ScopedSession:
+      type: object
+      additionalProperties: false
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - expiresAt
+    InviteAcceptance:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        properties:
+          mode:
+            const: create_account
+          password:
+            type: string
+            minLength: 1
+            maxLength: 256
+            writeOnly: true
+            format: password
+        required:
+        - mode
+        - password
+      - type: object
+        additionalProperties: false
+        properties:
+          mode:
+            const: use_current_account
+        required:
+        - mode
+    Activation:
+      type: object
+      additionalProperties: false
+      properties:
+        enrolmentId:
+          type: string
+          format: uuid
+        cohortCode:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+        state:
+          const: active
+        signInRequired:
+          type: boolean
+      required:
+      - enrolmentId
+      - cohortCode
+      - state
+      - signInRequired
+    Home:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        youtubeVideoId:
+          anyOf:
+          - type: string
+            minLength: 11
+            maxLength: 11
+            pattern: ^[A-Za-z0-9_-]{11}$
+          - type: 'null'
+      required:
+      - title
+      - body
+      - youtubeVideoId
+    Founder:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        body:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        photoPath:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+            pattern: ^/(?!/)[^\\\r\n]*$
+          - type: 'null'
+      required:
+      - name
+      - body
+      - photoPath
+    GuideCard:
+      type: object
+      additionalProperties: false
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+      required:
+      - slug
+      - title
+    GuideList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuideCard'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    Guide:
+      type: object
+      additionalProperties: false
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        youtubeUrl:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+            format: uri
+            pattern: ^https://
+          - type: 'null'
+      required:
+      - slug
+      - title
+      - body
+      - youtubeUrl
+    ProgrammePhase:
+      type: object
+      additionalProperties: false
+      properties:
+        phase:
+          type: string
+          enum:
+          - teaching
+          - guidance
+        plannedMonths:
+          type: integer
+          minimum: 1
+        startsOn:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+        endsOn:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+      required:
+      - phase
+      - plannedMonths
+      - startsOn
+      - endsOn
+    ScheduleEntry:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 160
+        startsAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          - type: 'null'
+      required:
+      - title
+      - topic
+      - startsAt
+    PublicCohort:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        timeZone:
+          type: string
+          minLength: 1
+          maxLength: 80
+        phases:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgrammePhase'
+          maxItems: 2
+        schedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleEntry'
+        enquiryPath:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+            pattern: ^/(?!/)[^\\\r\n]*$
+          - type: 'null'
+      required:
+      - code
+      - title
+      - body
+      - timeZone
+      - phases
+      - schedule
+      - enquiryPath
+    MentorshipCard:
+      type: object
+      additionalProperties: false
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body:
+          type: string
+          minLength: 1
+          maxLength: 20000
+      required:
+      - slug
+      - title
+      - body
+    MentorshipList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MentorshipCard'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    PublicReview:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        feedback:
+          type: string
+          minLength: 1
+          maxLength: 6000
+        mentorshipSlug:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          - type: 'null'
+        evidence:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              path:
+                type: string
+                minLength: 1
+                maxLength: 512
+                pattern: ^/(?!/)[^\\\r\n]*$
+            required:
+            - id
+            - path
+        publishedAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - id
+      - displayName
+      - feedback
+      - mentorshipSlug
+      - evidence
+      - publishedAt
+    PublicReviewList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicReview'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    EnquiryForm:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+          format: email
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - name
+      - email
+      - message
+    EnquiryReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          const: received
+        receivedAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - status
+      - receivedAt
+    StudentCohort:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        timeZone:
+          type: string
+          minLength: 1
+          maxLength: 80
+        state:
+          type: string
+          enum:
+          - invited
+          - active
+          - paused
+          - ended
+        telegramState:
+          type: string
+          enum:
+          - request_needed
+          - awaiting_approval
+          - approved
+          - removal_due
+          - removed
+      required:
+      - code
+      - name
+      - timeZone
+      - state
+      - telegramState
+    StudentDashboard:
+      type: object
+      additionalProperties: false
+      properties:
+        cohorts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentCohort'
+        communityInviteAvailable:
+          type: boolean
+      required:
+      - cohorts
+      - communityInviteAvailable
+    LessonCard:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 160
+        startsAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          - type: 'null'
+        replayStatus:
+          type: string
+          enum:
+          - pending
+          - available
+          - group_approval_required
+          - outside_access_period
+      required:
+      - id
+      - title
+      - topic
+      - startsAt
+      - replayStatus
+    StudentLessonList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonCard'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    StudentLesson:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        cohortCode:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 160
+        startsAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          - type: 'null'
+        timeZone:
+          type: string
+          minLength: 1
+          maxLength: 80
+        notes:
+          type: string
+          minLength: 0
+          maxLength: 20000
+        materials:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              label:
+                type: string
+                minLength: 1
+                maxLength: 120
+              url:
+                type: string
+                minLength: 1
+                maxLength: 2048
+                format: uri
+                pattern: ^https://
+            required:
+            - label
+            - url
+          maxItems: 30
+        joinStatus:
+          type: string
+          enum:
+          - available
+          - group_approval_required
+          - pending
+        replayStatus:
+          type: string
+          enum:
+          - pending
+          - available
+          - group_approval_required
+          - outside_access_period
+      required:
+      - id
+      - cohortCode
+      - title
+      - topic
+      - startsAt
+      - timeZone
+      - notes
+      - materials
+      - joinStatus
+      - replayStatus
+    EvidenceState:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - reserved
+          - ready
+          - rejected
+          - purge_due
+        reservationExpiresAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - id
+      - state
+      - reservationExpiresAt
+    EvidenceLimits:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaTypes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          uniqueItems: true
+        maxBytes:
+          type: integer
+          minimum: 1
+        maxCount:
+          type: integer
+          minimum: 1
+      required:
+      - mediaTypes
+      - maxBytes
+      - maxCount
+    ReviewForm:
+      type: object
+      additionalProperties: false
+      properties:
+        consentNoticeVersion:
+          type: string
+          minLength: 1
+          maxLength: 80
+        expiresAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        evidenceLimits:
+          $ref: '#/components/schemas/EvidenceLimits'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceState'
+      required:
+      - consentNoticeVersion
+      - expiresAt
+      - evidenceLimits
+      - evidence
+    EvidenceUploadRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        mediaType:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^image/[a-z0-9.+-]+$
+        sizeBytes:
+          type: integer
+          minimum: 1
+      required:
+      - mediaType
+      - sizeBytes
+    EvidenceUploadGrant:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        bucket:
+          type: string
+          minLength: 1
+          maxLength: 100
+        objectPath:
+          type: string
+          minLength: 1
+          maxLength: 400
+        uploadToken:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        reservationExpiresAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        uploadGrantExpiresAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - id
+      - bucket
+      - objectPath
+      - uploadToken
+      - reservationExpiresAt
+      - uploadGrantExpiresAt
+    ReviewSubmission:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        feedback:
+          type: string
+          minLength: 1
+          maxLength: 6000
+        evidenceIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+        consent:
+          type: object
+          additionalProperties: false
+          properties:
+            granted:
+              type: boolean
+            noticeVersion:
+              type: string
+              minLength: 1
+              maxLength: 80
+          required:
+          - granted
+          - noticeVersion
+      required:
+      - displayName
+      - feedback
+      - evidenceIds
+      - consent
+    ReviewReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          const: pending
+        submittedAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - status
+      - submittedAt
+    AdminEnquiry:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+          format: email
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        receivedAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        state:
+          type: string
+          enum:
+          - new
+          - reviewed
+          - linked
+          - closed
+        enrolmentId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - id
+      - name
+      - email
+      - message
+      - receivedAt
+      - state
+      - enrolmentId
+    AdminEnquiryList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminEnquiry'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    EnquiryUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+          enum:
+          - reviewed
+          - closed
+      required:
+      - state
+    EnrolmentApproval:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        properties:
+          cohortCode:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+          enquiryId:
+            type: string
+            format: uuid
+        required:
+        - cohortCode
+        - enquiryId
+      - type: object
+        additionalProperties: false
+        properties:
+          cohortCode:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+          name:
+            type: string
+            minLength: 1
+            maxLength: 120
+          email:
+            type: string
+            minLength: 1
+            maxLength: 254
+            format: email
+        required:
+        - cohortCode
+        - name
+        - email
+    DeliveryStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        generation:
+          type: integer
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        state:
+          type: string
+          enum:
+          - queued
+          - leased
+          - accepted
+          - failed
+          - uncertain
+          - cancelled
+      required:
+      - generation
+      - expiresAt
+      - state
+    ReplayEntitlement:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        properties:
+          state:
+            type: string
+            enum:
+            - pending
+            - revoked
+          startsAt:
+            type: 'null'
+          endsAt:
+            type: 'null'
+        required:
+        - state
+      - type: object
+        additionalProperties: false
+        properties:
+          state:
+            const: time_limited
+          startsAt:
+            type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          endsAt:
+            type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+        required:
+        - state
+        - startsAt
+        - endsAt
+      - type: object
+        additionalProperties: false
+        properties:
+          state:
+            const: open_ended
+          startsAt:
+            type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          endsAt:
+            type: 'null'
+        required:
+        - state
+        - startsAt
+    AdminEnrolment:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        profileId:
+          type: string
+          format: uuid
+        cohortCode:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+          format: email
+        state:
+          type: string
+          enum:
+          - invited
+          - active
+          - paused
+          - ended
+        replayEntitlement:
+          $ref: '#/components/schemas/ReplayEntitlement'
+        invitation:
+          anyOf:
+          - $ref: '#/components/schemas/DeliveryStatus'
+          - type: 'null'
+        currentClassGroupId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        memberships:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              groupId:
+                type: string
+                format: uuid
+              state:
+                type: string
+                enum:
+                - request_needed
+                - awaiting_approval
+                - approved
+                - removal_due
+                - removed
+              changedAt:
+                type: string
+                format: date-time
+                description: RFC 3339 UTC timestamp with Z suffix.
+                pattern: Z$
+            required:
+            - groupId
+            - state
+            - changedAt
+      required:
+      - id
+      - profileId
+      - cohortCode
+      - name
+      - email
+      - state
+      - replayEntitlement
+      - invitation
+      - currentClassGroupId
+      - memberships
+    AdminEnrolmentList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminEnrolment'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    EnrolmentUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+          enum:
+          - active
+          - paused
+          - ended
+      required:
+      - state
+    InvitationRecovery:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+          - retry_delivery
+          - replace
+      required:
+      - action
+    MembershipDecision:
+      type: object
+      additionalProperties: false
+      properties:
+        groupId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - approved
+          - removed
+      required:
+      - groupId
+      - state
+    CommunityGrant:
+      type: object
+      additionalProperties: false
+      properties:
+        eligibleAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - eligibleAt
+    CommunityEntitlement:
+      type: object
+      additionalProperties: false
+      properties:
+        profileId:
+          type: string
+          format: uuid
+        eligibleAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        inviteIssuedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          - type: 'null'
+      required:
+      - profileId
+      - eligibleAt
+      - inviteIssuedAt
+    ContentDraft:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body:
+          type: string
+          minLength: 0
+          maxLength: 20000
+        youtubeVideoId:
+          anyOf:
+          - type: string
+            minLength: 11
+            maxLength: 11
+            pattern: ^[A-Za-z0-9_-]{11}$
+          - type: 'null'
+        youtubeUrl:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+            format: uri
+            pattern: ^https://
+          - type: 'null'
+        photoAssetRef:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 400
+          - type: 'null'
+        enquiryPath:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+            pattern: ^/(?!/)[^\\\r\n]*$
+          - type: 'null'
+      required:
+      - title
+      - body
+    ContentCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - home
+          - founder
+          - guide
+          - mentorship
+          - cohort
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        cohortCode:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+        draft:
+          $ref: '#/components/schemas/ContentDraft'
+      required:
+      - kind
+      - slug
+      - draft
+    ContentRevision:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        content:
+          $ref: '#/components/schemas/ContentDraft'
+      required:
+      - id
+      - createdAt
+      - content
+    AdminContent:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - home
+          - founder
+          - guide
+          - mentorship
+          - cohort
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        cohortCode:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 24
+            pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+          - type: 'null'
+        draft:
+          anyOf:
+          - $ref: '#/components/schemas/ContentRevision'
+          - type: 'null'
+        published:
+          anyOf:
+          - $ref: '#/components/schemas/ContentRevision'
+          - type: 'null'
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          - type: 'null'
+      required:
+      - id
+      - kind
+      - slug
+      - cohortCode
+      - draft
+      - published
+      - publishedAt
+    AdminContentList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminContent'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    PhaseDates:
+      type: object
+      additionalProperties: false
+      properties:
+        phase:
+          type: string
+          enum:
+          - teaching
+          - guidance
+        startsOn:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+        endsOn:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+      required:
+      - phase
+      - startsOn
+      - endsOn
+    ContentPublication:
+      type: object
+      additionalProperties: false
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        phaseDates:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhaseDates'
+          maxItems: 2
+      required:
+      - revisionId
+    LessonEdit:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 160
+        position:
+          type: integer
+          minimum: 1
+        startsAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          - type: 'null'
+        notes:
+          type: string
+          minLength: 0
+          maxLength: 20000
+        materials:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              label:
+                type: string
+                minLength: 1
+                maxLength: 120
+              url:
+                type: string
+                minLength: 1
+                maxLength: 2048
+                format: uri
+                pattern: ^https://
+            required:
+            - label
+            - url
+          maxItems: 30
+        state:
+          type: string
+          enum:
+          - draft
+          - published
+          - withdrawn
+        showInPublicSchedule:
+          type: boolean
+        liveDestination:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              groupId:
+                type: string
+                format: uuid
+              url:
+                type: string
+                minLength: 1
+                maxLength: 2048
+                format: uri
+                pattern: ^https://t\.me/
+            required:
+            - groupId
+            - url
+          - type: 'null'
+      required:
+      - title
+      - topic
+      - position
+      - startsAt
+      - notes
+      - materials
+      - state
+      - showInPublicSchedule
+      - liveDestination
+    ReplayPublication:
+      type: object
+      additionalProperties: false
+      properties:
+        postUrl:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          format: uri
+          pattern: ^https://t\.me/
+      required:
+      - postUrl
+    AdminLesson:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        cohortCode:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[A-Z0-9][A-Z0-9-]{1,23}$
+        lesson:
+          $ref: '#/components/schemas/LessonEdit'
+        replay:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              postUrl:
+                type: string
+                minLength: 1
+                maxLength: 2048
+                format: uri
+                pattern: ^https://t\.me/
+              publishedAt:
+                type: string
+                format: date-time
+                description: RFC 3339 UTC timestamp with Z suffix.
+                pattern: Z$
+            required:
+            - postUrl
+            - publishedAt
+          - type: 'null'
+      required:
+      - id
+      - cohortCode
+      - lesson
+      - replay
+    AdminLessonList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminLesson'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    ReviewEligibility:
+      type: object
+      additionalProperties: false
+      properties:
+        relationshipKind:
+          type: string
+          enum:
+          - prior_mentorship
+          - personal_guidance
+        mentorshipEntryId:
+          type: string
+          format: uuid
+        enrolmentId:
+          type: string
+          format: uuid
+      required:
+      - relationshipKind
+    AdminReviewRevision:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        feedback:
+          type: string
+          minLength: 1
+          maxLength: 6000
+        submittedAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        consentVersion:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 80
+          - type: 'null'
+        consentedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          - type: 'null'
+        consentRevokedAt:
+          anyOf:
+          - type: string
+            format: date-time
+            description: RFC 3339 UTC timestamp with Z suffix.
+            pattern: Z$
+          - type: 'null'
+        evidence:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              previewPath:
+                type: string
+                minLength: 1
+                maxLength: 512
+                pattern: ^/(?!/)[^\\\r\n]*$
+              approved:
+                type: boolean
+            required:
+            - id
+            - previewPath
+            - approved
+      required:
+      - id
+      - displayName
+      - feedback
+      - submittedAt
+      - consentVersion
+      - consentedAt
+      - consentRevokedAt
+      - evidence
+    AdminReview:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - invited
+          - pending
+          - returned
+          - published
+          - withdrawn
+        eligibility:
+          $ref: '#/components/schemas/ReviewEligibility'
+        verifiedAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        updatedAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+        latestSubmission:
+          anyOf:
+          - $ref: '#/components/schemas/AdminReviewRevision'
+          - type: 'null'
+        publishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - id
+      - state
+      - eligibility
+      - verifiedAt
+      - updatedAt
+      - latestSubmission
+      - publishedRevisionId
+    AdminReviewList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReview'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+    IssuedReviewInvite:
+      type: object
+      additionalProperties: false
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        shareUrl:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          format: uri
+          pattern: ^https://
+        expiresAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - reviewId
+      - shareUrl
+      - expiresAt
+    ReviewDecision:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        properties:
+          action:
+            const: publish
+          revisionId:
+            type: string
+            format: uuid
+          approvedEvidenceIds:
+            type: array
+            items:
+              type: string
+              format: uuid
+            uniqueItems: true
+        required:
+        - action
+        - revisionId
+        - approvedEvidenceIds
+      - type: object
+        additionalProperties: false
+        properties:
+          action:
+            type: string
+            enum:
+            - return_for_edits
+            - withdraw
+            - record_consent_withdrawal
+          revisionId:
+            type: string
+            format: uuid
+        required:
+        - action
+        - revisionId
+    ActivityEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorKind:
+          type: string
+          enum:
+          - founder
+          - system
+        actorProfileId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        action:
+          type: string
+          minLength: 1
+          maxLength: 80
+        targetKind:
+          type: string
+          minLength: 1
+          maxLength: 80
+        targetId:
+          type: string
+          format: uuid
+        relatedId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        previousState:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 80
+          - type: 'null'
+        newState:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 80
+          - type: 'null'
+        occurredAt:
+          type: string
+          format: date-time
+          description: RFC 3339 UTC timestamp with Z suffix.
+          pattern: Z$
+      required:
+      - id
+      - actorKind
+      - actorProfileId
+      - action
+      - targetKind
+      - targetId
+      - relatedId
+      - previousState
+      - newState
+      - occurredAt
+    ActivityList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityEvent'
+          maxItems: 50
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 512
+          - type: 'null'
+      required:
+      - items
+      - nextCursor

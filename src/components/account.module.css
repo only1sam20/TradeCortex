@@ -1,0 +1,58 @@
+.area {
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  padding-block: clamp(2rem, 8vw, 6rem);
+}
+
+.panel {
+  display: grid;
+  gap: 1.25rem;
+  width: min(100%, 35rem);
+  padding: clamp(1.25rem, 5vw, 2.75rem);
+  border: 1px solid var(--divider);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+}
+
+.panel h1 {
+  font-size: clamp(2rem, 7vw, 3.25rem);
+}
+
+.panel p {
+  margin: 0;
+}
+
+.form,
+.field {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.form {
+  gap: 1rem;
+  justify-items: start;
+}
+
+.field {
+  width: 100%;
+  font-weight: 650;
+}
+
+.field input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--button-radius);
+  color: var(--text);
+  background: var(--canvas);
+}
+
+.form button:disabled {
+  opacity: 0.75;
+}
+
+.form .error {
+  color: var(--error);
+}
