@@ -50,6 +50,11 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 - The local Docker daemon and CLI installation/startup issues were recovered. The documented standalone CLI and lean startup produced the real Auth, PostgreSQL, PostgREST, Storage and mail capture stack. Resend, hosted Supabase and Telegram have separate provider checks.
 - Outstanding release checks include isolated hosted preview, HTTPS cookie verification, account and network throttling, verified recovery, invitations and outbox, the Market Structure handoff, current consent and evidence withdrawal, and isolated restore. T11 will be rerun in the restricted preview.
 
+## 11 December 2026, 21:00 WAT · Tested source revision
+
+- Foundation source commit `714337a` on local `main`. The contract and full HTTP smoke with AAL2 passed again after the commit. The compiled app is running on `http://localhost:3000` against the isolated local Supabase stack.
+- The staged whitespace check passed for authored files. A targeted scan found no matching private-key or privileged provider secret patterns in the implementation and operating files. `.env.local` is ignored.
+
 ## Next step
 
 Sam provides the Vercel preview URL or project reference and grants access to it and a separate Supabase preview project. The implementer applies the tested migrations there and verifies preview isolation and access against the recorded revision. The next workflow milestone starts with enquiry persistence and the founder inbox.
