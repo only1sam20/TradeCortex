@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { authConfig, type AuthConfig } from "./config";
 
 const scopedCookies = ["__Secure-tc-setup", "__Secure-tc-review", "__Secure-tc-recovery"];
+export const founderFactorLabel = "TradeCortex founder";
 
 export function createAuthClient(config: AuthConfig, adapter: CookieMethodsServer) {
   return createServerClient(config.url, config.key, {
@@ -19,7 +20,7 @@ export function createAuthClient(config: AuthConfig, adapter: CookieMethodsServe
   });
 }
 
-type AuthClient = ReturnType<typeof createAuthClient>;
+export type AuthClient = ReturnType<typeof createAuthClient>;
 
 export async function requestAccess() {
   const store = await cookies();
@@ -27,11 +28,13 @@ export async function requestAccess() {
 
   const config = authConfig();
   if (!config) return { kind: "unavailable" } as const;
-  return currentAccess(createAuthClient(config, {
+  const client = createAuthClient(config, {
     getAll: () => store.getAll(),
     // The proxy writes session refreshes before protected pages render.
     setAll() {},
-  }));
+  });
+  const access = await currentAccess(client);
+  return access.kind === "account" ? { ...access, client } : access;
 }
 
 export function isSessionCookie(name: string) {
@@ -94,6 +97,8 @@ export const visitorSession: SessionState = {
   verifiedFactors: [],
 };
 
+const passwordFreshnessSeconds = 10 * 60;
+
 export async function currentAccess(client: AuthClient) {
   const { data: { user }, error } = await client.auth.getUser();
   if (error?.name === "AuthSessionMissingError") return { kind: "visitor" } as const;
@@ -111,19 +116,30 @@ export async function currentAccess(client: AuthClient) {
   if (accessError || typeof access?.founderAdmin !== "boolean" || !Array.isArray(access.activeCohortCodes)) {
     return { kind: "unavailable" } as const;
   }
+
+  const factors = access.founderAdmin ? user.factors ?? [] : [];
+  const totpFactors = factors.filter((factor) => factor.factor_type === "totp").map((factor) => ({
+    id: factor.id,
+    status: factor.status,
+    label: factor.friendly_name?.trim().slice(0, 80) || "Authenticator app",
+  }));
+  const now = Math.floor(Date.now() / 1000);
+  const hasRecentPassword = access.founderAdmin && Array.isArray(data.claims.amr)
+    && data.claims.amr.some((entry) => entry && typeof entry === "object"
+      && entry.method === "password" && Number.isInteger(entry.timestamp)
+      && entry.timestamp <= now && entry.timestamp >= now - passwordFreshnessSeconds);
   const session: SessionState = {
     actor: access.founderAdmin ? "founder_admin" : "account",
     assuranceLevel: data.claims.aal === "aal2" ? "aal2" : "aal1",
-    verifiedFactors: access.founderAdmin
-      ? (user.factors ?? []).filter((factor) => factor.status === "verified" && factor.factor_type === "totp").map((factor) => ({
-          id: factor.id,
-          label: factor.friendly_name?.trim().slice(0, 80) || "Authenticator app",
-        }))
-      : [],
+    verifiedFactors: totpFactors.filter(({ status }) => status === "verified").map(({ id, label }) => ({ id, label })),
   };
 
   return {
     kind: "account",
+    userId: user.id,
+    hasRecentPassword,
+    hasVerifiedFactor: factors.some((factor) => factor.status === "verified"),
+    totpFactors,
     session,
     activeCohortCodes: access.activeCohortCodes.filter((code: unknown): code is string => typeof code === "string"),
   } as const;

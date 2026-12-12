@@ -14,6 +14,8 @@ supabase status
 
 Copy `.env.example` to `.env.local` and set `SUPABASE_PUBLISHABLE_KEY` to the local stack’s publishable key. The app uses `http://localhost:3000`. The project-specific Supabase API and local mail catcher use ports `55321` and `55324`. The start command runs the database, API, Auth, Storage and mail capture required for these checks.
 
+For local enquiry testing, set `SUPABASE_SECRET_KEY` to the local stack’s secret key and `TC_WORKFLOW_SECRET` to 32 random bytes encoded as 64 hexadecimal characters. Store these only in the environment's secret configuration. The workflow secret signs inbox cursors and digests rate-limit subjects separately. The local and pilot defaults are 5 enquiries per email and 20 per network address per 15-minute window. Intake is available in local and restricted preview with synthetic details. Live collection requires the approved collection notice and retention policy.
+
 ```sh
 npm run dev
 ```
@@ -32,7 +34,9 @@ npm run build
 npm run check:foundation
 ```
 
-Run `npm run check:foundation -- --founder-assurance` to exercise the local Supabase TOTP factor and verify the AAL2 gate. This uses the synthetic founder account and removes the temporary factor at the end. The app’s authenticator enrolment and challenge screens belong to the account milestone.
+Run `npm run check:foundation -- --founder-assurance` to exercise the Supabase TOTP factor directly and verify the app’s AAL2 gate. This uses the synthetic founder account and removes the temporary factor at the end.
+
+Run `npm run check:foundation -- --founder-assurance --enquiries` after applying the enquiry migration and setting the local enquiry secrets. The test uses the app's founder authenticator endpoints, creates two visibly synthetic enquiries and verifies the founder inbox, review and close actions. Run it against the isolated local stack with the fixture founder's factor unenrolled.
 
 The following reset replaces the project’s **local** database with the versioned migrations and synthetic seed. Run it from this workspace and check the local project before resetting.
 

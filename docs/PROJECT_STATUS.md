@@ -4,8 +4,8 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 
 | Milestone | State | Exit evidence |
 | --- | --- | --- |
-| Week 1 · Foundation | Local checks passed. Hosted preview blocked. | Reproducible app, clean migration, synthetic seed, access checks and a protected preview from a recorded commit |
-| Weeks 2–3 · Enquiry to activation | Planned | Persisted enquiry, one enrolment, invitation delivery, setup, sign-in and verified recovery |
+| Week 1 · Foundation | Local checks passed. Protected visual preview ready. Hosted Auth pending. | Reproducible app, clean migration, synthetic seed, access checks and a protected preview from a recorded commit |
+| Weeks 2–3 · Enquiry to activation | In progress. Local enquiry and founder inbox verified. | Persisted enquiry, one enrolment, invitation delivery, setup, sign-in and verified recovery |
 | Week 4 · Market Structure pilot | Planned | Correct private Telegram post, current membership and replay checks, independent lifetime access |
 | Weeks 5–6 · Complete the academy | Planned | Published academy content, founder workflows, consented reviews and evidence withdrawal |
 | Week 7 · Release verification | Planned | Traceability across 28 requirements, 63 operations and 38 planned checks, plus an isolated restore |
@@ -55,6 +55,45 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 - Foundation source commit `714337a` on local `main`. The contract and full HTTP smoke with AAL2 passed again after the commit. The compiled app is running on `http://localhost:3000` against the isolated local Supabase stack.
 - The staged whitespace check passed for authored files. A targeted scan found no matching private-key or privileged provider secret patterns in the implementation and operating files. `.env.local` is ignored.
 
+## 11 December 2026, 22:05 WAT · Vercel project created
+
+- Sam’s Dashboard screenshot shows Vercel created `tradecortex` from `only1sam20/TradeCortex` on `main`. A read-only Git check confirmed GitHub `main` at `f0bd829`, which includes the tested foundation.
+- Vercel targets Production for the first deployment of a new project, including attempts from a preview branch. Hosted verification remains blocked until Sam approves a protected initial stage with automatic domain assignment disabled or confirms an earlier deployment exists. [Vercel first-deployment rules](https://vercel.com/docs/deployments/environments#first-deployment)
+- The visual preview can run with the academy shell alone. Hosted sign-in verification requires the separate Supabase preview project and preview environment values.
+
+## 11 December 2026, 22:21 WAT · Deployment protection enabled
+
+- Sam’s Dashboard screenshot confirms **Require Log In** and **Standard Protection** are enabled for `only1sam/tradecortex`. This protection covers the generated deployment URL. The Production environment’s **Auto-assign Custom Production Domains** setting still needs confirmation before staging. [Vercel deployment protection](https://vercel.com/docs/deployment-protection#standard-protection)
+- Awaiting Sam’s approval for the initial Production-target stage with domain assignment disabled. The regular Preview and its HTTPS smoke remain pending.
+
+## 11 December 2026, 22:53 WAT · Preview branch deployment
+
+- Sam approved an initial staged deployment with automatic domain assignment disabled. The Production settings screenshot showed the toggle disabled with **Save** still active. Persistence of that setting remains unverified.
+- A read-only HTTPS check found `tradecortex-sam.vercel.app` already served the TradeCortex foundation publicly with status 200. An existing deployment removes the bootstrap prerequisite. The work proceeded on `tc27-preview` in GitHub.
+- The branch initially pointed to `f0bd829`. GitHub showed only that commit’s existing Vercel status. The branch advanced to `f4f5125`, a commit with the identical file tree, to trigger a branch-specific Preview. The local and remote `main` still point to `f0bd829`.
+
+## 11 December 2026, 22:55 WAT · Protected Preview verified
+
+- Vercel reported the build for `tc27-preview` at `f4f5125` as successful. [Preview URL](https://tradecortex-git-tc27-preview-only1sam.vercel.app) · [Vercel deployment record](https://vercel.com/only1sam/tradecortex/FHbYZrg7emjxb5xRZnqQsNXcpT7q)
+- Signed-out HTTPS checks for `/`, `/tc27` and `/sign-in` each returned 302 to Vercel Authentication. Git verified the preview file tree matches `f0bd829` and remote `main` still points there. The existing production alias continued to return the foundation home page with HTTP 200.
+- Hosted page rendering after Vercel sign-in and the application’s hosted account flow remain to be exercised. The latter requires the separate Supabase preview project.
+
+## 12 December 2026, 14:02 WAT · Enquiry and founder inbox
+
+- Built the TC27 enquiry form, `/api/v1/enquiries` and the founder inbox. A `201` follows a committed row. The receipt contains status and time. Sam can filter, open, mark reviewed and close enquiries. Updates require the current strong ETag and write activity in the same transaction.
+- Implemented first-factor founder TOTP enrolment, challenge and verification so the founder can reach the inbox through ordinary sign-in. Initial enrolment requires a password authentication within ten minutes. Founder role and AAL2 checks apply in the app and the enquiry database functions.
+- Added forward migration `20261212000100_enquiry_workflow.sql` and two server-only settings documented in `.env.example`. The local and pilot enquiry caps are five requests per email and twenty per network address in fifteen minutes. These are implementation defaults for Sam to review before opening live collection. The limiter stores keyed digests and expires its counters. Real preview and production values remain environment-specific.
+- Intake accepts synthetic submissions in local and restricted preview. Live collection stays gated until Sam approves the collection notice, privacy contact and retention policy. Founder factor recovery and replacement remain scheduled with the account workflow.
+
+| Check | Outcome and evidence |
+| --- | --- |
+| Local migration and database checks | Applied the forward migration to the running Supabase 3.5.0 local stack with the existing foundation seed. `supabase test db` passed 62 assertions including 32 enquiry checks. Schema lint passed. `supabase/tests/database/enquiries.test.sql` covers grants, intake, both caps, expiry, paging, access states, linked closure, versions and audit. |
+| HTTP · T06, T07, T13 and portions of T30–T32 | Passed on the local app and real Supabase with `TC_APP_ORIGIN=http://localhost:3012` and `npm run check:foundation -- --founder-assurance --enquiries`. Verified the committed receipt and founder inbox, filter-bound pagination, malformed and stale tags, reviewed and closed states, competing PATCH requests, same-origin checks, and real founder TOTP. The fixture factor was removed. |
+| Public Chromium · T06 and part of T33 | Passed at 390 and 320 CSS px. Verified reflow, CTA focus, associated field errors, a `201` receipt and confirmation focus. Signed-out and ordinary student browser sessions were denied the founder inbox. |
+| Founder Chromium · T07, T13 and part of T33 | Passed on the real local stack at 1280, 390 and 320 CSS px. Exercised authorisation, first authenticator setup, filtering and pagination, review, stale-write recovery from a second tab, and close. The first run exposed a click dropped before hydration after reload. Controls now wait until hydrated, and the rerun passed. The temporary founder factor was removed. |
+| Build and contract | Passed `npm run lint -- --max-warnings 0`, `npm run typecheck`, `npm run build` and `npm run check:contract`. The contract validator covered 53 paths and 63 operations. A staged whitespace check and targeted secret-pattern scan passed. |
+| Compiled app smoke | Passed `npm run check:foundation -- --founder-assurance --enquiries` again on the compiled app at `http://localhost:3000`. The verified local review entry point is `http://localhost:3000/tc27`. |
+
 ## Next step
 
-Sam provides the Vercel preview URL or project reference and grants access to it and a separate Supabase preview project. The implementer applies the tested migrations there and verifies preview isolation and access against the recorded revision. The next workflow milestone starts with enquiry persistence and the founder inbox.
+The implementer proceeds with founder approval and invitation setup. Sam provides access to a separate Supabase preview project so the team can apply migrations and verify the enquiry, founder MFA and account workflows on the protected hosted preview. The hosted preview currently runs the foundation revision.
