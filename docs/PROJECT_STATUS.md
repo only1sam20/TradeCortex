@@ -5,7 +5,7 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 | Milestone | State | Exit evidence |
 | --- | --- | --- |
 | Week 1 · Foundation | Local checks passed. Protected visual preview ready. Hosted Auth pending. | Reproducible app, clean migration, synthetic seed, access checks and a protected preview from a recorded commit |
-| Weeks 2–3 · Enquiry to activation | In progress. Local enquiry and founder inbox verified. | Persisted enquiry, one enrolment, invitation delivery, setup, sign-in and verified recovery |
+| Weeks 2–3 · Enquiry to activation | Local end-to-end checks passed. Hosted acceptance pending. | Persisted enquiry, one enrolment, invitation delivery, setup, sign-in and verified recovery |
 | Week 4 · Market Structure pilot | Planned | Correct private Telegram post, current membership and replay checks, independent lifetime access |
 | Weeks 5–6 · Complete the academy | Planned | Published academy content, founder workflows, consented reviews and evidence withdrawal |
 | Week 7 · Release verification | Planned | Traceability across 28 requirements, 63 operations and 38 planned checks, plus an isolated restore |
@@ -94,6 +94,25 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 | Build and contract | Passed `npm run lint -- --max-warnings 0`, `npm run typecheck`, `npm run build` and `npm run check:contract`. The contract validator covered 53 paths and 63 operations. A staged whitespace check and targeted secret-pattern scan passed. |
 | Compiled app smoke | Passed `npm run check:foundation -- --founder-assurance --enquiries` again on the compiled app at `http://localhost:3000`. The verified local review entry point is `http://localhost:3000/tc27`. |
 
+## 16 December 2026, 22:58 WAT · Local enquiry-to-activation integration
+
+- The founder inbox can approve an enquiry and the roster supports direct admission. The approval transaction reuses the unique profile and cohort enrolment across repeated requests and records the initial invitation, encrypted email, and audit event together. Roster detail shows the mail provider’s acceptance state and offers version-checked retry or replacement.
+- Students can use the invitation to set up a new account or prove ownership of an existing account for the invited address. Verified recovery uses a separate short-lived reset session. The approved intake and delivery tests used synthetic accounts and local Mailpit. The invitation lifetime used for this test was 72 hours.
+- Applied `20261212000200_admission.sql`, `20261212000300_invitation_delivery.sql` and `20261212000400_account_setup_recovery.sql` to the running local Supabase stack. All seven pre-existing enquiry records were present immediately after application.
+- Corrected the worker’s empty-trigger handling and made malformed delivery jobs fail individually. Updated the foundation test to verify its named tables after the recovery migration added another private table. Setup and reset validation enforce the proposed 15-character minimum and the provider’s 72 UTF-8 byte limit.
+
+| Check | Outcome and evidence |
+| --- | --- |
+| Database | `supabase test db` passed all 161 assertions across five files. Schema lint passed for `academy,public`. The tests cover approval atomicity, repeat approval, delivery leases and generation fences, expired and replaced invitation proofs, adoption of an Auth identity created before an interrupted activation, and recovery credential cleanup. |
+| Local HTTP | `npm run check:foundation -- --founder-assurance --activation` passed on `localhost:3000` with local Supabase and Mailpit. Verified concurrent approval, uncertain delivery and retry, replacement and invalidation of the old proof, new and existing account activation, wrong-account denial, and recovery. The old password failed and the new password restored access. The temporary founder factor was removed. |
+| Local Chromium and page security | Passed the browser journey from public enquiry through founder MFA, approval, invitation, activation, and password recovery. Tested fragment removal at setup and recovery, scoped cookies and the sign-in gate, and new-password validation. Added hydration guards after reproducing premature sign-in controls. Separate HTTP checks confirmed no-store and no-referrer on setup and recovery pages, and denied worker calls without the bearer secret. |
+| Static checks and build | Lint, Next route type generation, TypeScript, the approved API contract check, and `npm run build` passed. A staged whitespace check and targeted secret-pattern scan passed. |
+
+## 17 December 2026, 19:56 WAT · Compiled application checks
+
+- Verified source commit `54a393e` on `tc27-enquiries`. The compiled app is running on `http://localhost:3000`. Lint and the contract check passed again.
+- Restarted the isolated stack with its existing data volumes. The first compiled smoke hit a `503` while the database was warming up. Once Auth and the data API were ready, `npm run check:foundation -- --founder-assurance --activation` passed against the compiled app and local Mailpit. The run reconfirmed concurrent approval, invitation retry and replacement, both account activation paths, scoped recovery and sign-in with the new password.
+
 ## Next step
 
-The implementer proceeds with founder approval and invitation setup. Sam provides access to a separate Supabase preview project so the team can apply migrations and verify the enquiry, founder MFA and account workflows on the protected hosted preview. The hosted preview currently runs the foundation revision.
+Sam provides access to a separate Supabase preview project and approved test mail settings for Resend and Supabase Auth recovery. The implementer applies the migrations to the isolated preview, exercises the same invitation and account journey over HTTPS, and records acceptance before the Market Structure pilot.
