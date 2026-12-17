@@ -5,7 +5,7 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 | Milestone | State | Exit evidence |
 | --- | --- | --- |
 | Week 1 · Foundation | Local checks passed. Protected visual preview ready. Hosted Auth pending. | Reproducible app, clean migration, synthetic seed, access checks and a protected preview from a recorded commit |
-| Weeks 2–3 · Enquiry to activation | Local end-to-end checks passed. Hosted acceptance pending. | Persisted enquiry, one enrolment, invitation delivery, setup, sign-in and verified recovery |
+| Weeks 2–3 · Enquiry to activation | Local end-to-end checks passed. Protected Vercel build ready. Hosted workflow acceptance pending. | Persisted enquiry, one enrolment, invitation delivery, setup, sign-in and verified recovery |
 | Week 4 · Market Structure pilot | Planned | Correct private Telegram post, current membership and replay checks, independent lifetime access |
 | Weeks 5–6 · Complete the academy | Planned | Published academy content, founder workflows, consented reviews and evidence withdrawal |
 | Week 7 · Release verification | Planned | Traceability across 28 requirements, 63 operations and 38 planned checks, plus an isolated restore |
@@ -113,6 +113,12 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 - Verified source commit `54a393e` on `tc27-enquiries`. The compiled app is running on `http://localhost:3000`. Lint and the contract check passed again.
 - Restarted the isolated stack with its existing data volumes. The first compiled smoke hit a `503` while the database was warming up. Once Auth and the data API were ready, `npm run check:foundation -- --founder-assurance --activation` passed against the compiled app and local Mailpit. The run reconfirmed concurrent approval, invitation retry and replacement, both account activation paths, scoped recovery and sign-in with the new password.
 
+## 17 December 2026, 20:08 WAT · Protected Phase 2 preview
+
+- Advanced `tc27-preview` to `c3d2c1a`, preserving its previous history. `git diff --exit-code 00d078d c3d2c1a` passed, confirming the preview has the same tree as the locally verified branch before this status update. `git ls-remote` confirmed the preview revision and `main` at `f0bd829`.
+- GitHub’s Vercel check for `c3d2c1a` reported `success` with “Deployment has completed”. Unauthenticated HTTPS requests to `/`, `/tc27`, `/sign-in`, `/setup` and `/recover` on the preview branch each returned `302` to Vercel’s sign-in gate. Signed-in application rendering and the hosted account workflow remain pending. [Vercel deployment](https://vercel.com/only1sam/tradecortex/DUQuPSsJEUZuJemuXQtrahGzPQdp) · [Protected preview](https://tradecortex-git-tc27-preview-only1sam.vercel.app/)
+- `vercel whoami` and `supabase projects list` required sign-in. The separate Supabase project, Vercel Preview settings, and approved test mail configuration could not be verified from this workspace.
+
 ## Next step
 
-Sam provides access to a separate Supabase preview project and approved test mail settings for Resend and Supabase Auth recovery. The implementer applies the migrations to the isolated preview, exercises the same invitation and account journey over HTTPS, and records acceptance before the Market Structure pilot.
+Sam provides access to the separate Supabase project and the Vercel Preview settings, and confirms an approved Resend sender and accessible synthetic test inbox for invitations and Supabase Auth recovery. With access, apply the versioned migrations, provision a synthetic founder with MFA, configure preview and test SMTP using the README, and verify the hosted enquiry, approval, invitation receipt, activation, sign-in and recovery over HTTPS before starting the Market Structure pilot.
