@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { enquiryEtag, enquiryId, inboxActor, readEnquiry } from "@/lib/server/enquiries";
 import { EnquiryFrame, EnquiryProblem, EnquiryTime, enquiryInboxHref, inboxSearch } from "../inbox";
 import styles from "../inbox.module.css";
+import { AdmissionForm } from "../../students/admission-form";
 import { EnquiryActions } from "./enquiry-actions";
 
 export const metadata: Metadata = { title: "Enquiry details" };
@@ -34,11 +36,16 @@ export default async function EnquiryDetails({ params, searchParams }: Props) {
         <dl className={styles.meta}>
           <div><dt>Return email</dt><dd>{entry.email}</dd></div>
           <div><dt>Received</dt><dd><EnquiryTime value={entry.receivedAt} /></dd></div>
-          {entry.enrolmentId && <div><dt>Enrolment reference</dt><dd>{entry.enrolmentId}</dd></div>}
+          {entry.enrolmentId && (
+            <div><dt>Enrolment</dt><dd><Link href={`/admin/students/${entry.enrolmentId}`} prefetch={false}>View student details</Link></dd></div>
+          )}
         </dl>
         <p className={styles.message}>{entry.message}</p>
       </section>
       <EnquiryActions key={entry.id} id={entry.id} initialState={entry.state} initialEtag={enquiryEtag(entry)} />
+      {!entry.enrolmentId && (entry.state === "new" || entry.state === "reviewed") && (
+        <AdmissionForm cohortCode="TC27" enquiryId={entry.id} />
+      )}
     </EnquiryFrame>
   );
 }

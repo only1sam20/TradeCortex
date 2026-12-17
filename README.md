@@ -16,6 +16,8 @@ Copy `.env.example` to `.env.local` and set `SUPABASE_PUBLISHABLE_KEY` to the lo
 
 For local enquiry testing, set `SUPABASE_SECRET_KEY` to the local stack’s secret key and `TC_WORKFLOW_SECRET` to 32 random bytes encoded as 64 hexadecimal characters. Store these only in the environment's secret configuration. The workflow secret signs inbox cursors and digests rate-limit subjects separately. The local and pilot defaults are 5 enquiries per email and 20 per network address per 15-minute window. Intake is available in local and restricted preview with synthetic details. Live collection requires the approved collection notice and retention policy.
 
+To exercise invitations locally, set `TC_INVITATION_KEY_REF` to `local-v1` and `TC_INVITATION_KEYS` to a JSON object mapping that reference to a separate 64-character hexadecimal key. Set `TC_DELIVERY_RUN_SECRET` to a separate random secret of at least 32 characters. After approval queues a message, trigger `POST /api/internal/invitation-delivery` with that bearer secret and open the synthetic message in Mailpit at `http://127.0.0.1:55324`. Local invitation validity defaults to 72 hours. Keep existing decryption keys available while their invitations are queued or retryable.
+
 ```sh
 npm run dev
 ```
@@ -38,6 +40,8 @@ Run `npm run check:foundation -- --founder-assurance` to exercise the Supabase T
 
 Run `npm run check:foundation -- --founder-assurance --enquiries` after applying the enquiry migration and setting the local enquiry secrets. The test uses the app's founder authenticator endpoints, creates two visibly synthetic enquiries and verifies the founder inbox, review and close actions. Run it against the isolated local stack with the fixture founder's factor unenrolled.
 
+Run `npm run check:foundation -- --founder-assurance --activation` to verify approval, invitation delivery and retry, activation, and recovery with local Supabase and Mailpit. Use `supabase migration up --local` to apply pending migrations while preserving existing test records. If the local Auth container predates `supabase/templates/recovery.html`, restart the TradeCortex stack with its data volumes retained so Auth loads the recovery template and redirect allowlist.
+
 The following reset replaces the project’s **local** database with the versioned migrations and synthetic seed. Run it from this workspace and check the local project before resetting.
 
 ```sh
@@ -49,5 +53,6 @@ supabase test db --local
 
 - Use a dedicated Supabase project with its own Auth hostname and private storage. Apply only the versioned migrations to it. Provision authorised synthetic preview accounts separately and use different passwords from the local seed. After setting the preview origin in Auth, disable open sign-ups. Configure exact recovery and callback paths when the respective route is ready. [Supabase Auth redirect settings](https://supabase.com/docs/guides/auth/redirect-urls)
 - Protect the chosen Vercel preview origin with Deployment Protection. Set `TC_ENV=preview`, `TC_APP_ORIGIN` to the authorised HTTPS origin, and `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to that isolated project’s browser-safe connection values. Mutations will use the configured origin. Record the preview origin, project references, tested Git commit and migration IDs after access is available. [Vercel Deployment Protection](https://vercel.com/docs/deployment-protection)
-- Keep real enquiries, students, recordings, reviews and email destinations out of preview. Privileged credentials for future invitation delivery, scheduling and evidence handling belong in each environment’s provider secret store when those integrations are added.
+- Use synthetic enquiries, student accounts, recordings, reviews, and email destinations in preview. Store privileged delivery, scheduling, and evidence credentials in the appropriate environment's secret store.
+- For hosted Phase 2 verification, set the preview-only invitation encryption configuration and an approved `TC_INVITE_FROM`. Use `RESEND_API_KEY` with send permissions and one approved `TC_RESEND_TEST_RECIPIENT`. Set `TC_RECOVERY_TEST_EMAIL` and configure Supabase Auth to use approved test SMTP, the provided recovery template, and the exact preview `/recover/reset` redirect. The worker reports Resend acceptance. Verify the email independently in the test inbox. [Resend delivery testing](https://resend.com/docs/dashboard/emails/send-test-emails)
 - Production deployment requires Sam’s recorded approval.

@@ -1,13 +1,14 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { enquiryLimits, enquiryStates, type EnquiryState } from "@/lib/enquiries";
+import { enquiryLimits, enquiryStates } from "@/lib/enquiries";
 import type { ProblemCode } from "./api";
 import { requestAccess } from "./auth";
 import { authConfig } from "./config";
+import { readAdminCursor, workflowKey, writeAdminCursor } from "./admin-cursor";
 
 function textField(limit: number) {
   return z.string().trim().min(1).refine((value) => value.isWellFormed()
@@ -37,11 +38,6 @@ const enquiryRow = z.strictObject({
 
 type EnquiryRow = z.infer<typeof enquiryRow>;
 type Failure = { problem: ProblemCode };
-
-function workflowKey() {
-  const value = process.env.TC_WORKFLOW_SECRET;
-  return value && /^[a-f0-9]{64}$/i.test(value) ? Buffer.from(value, "hex") : null;
-}
 
 function enquiryIntakeConfig() {
   // Live collection starts once the approved notice and retention policy are in place.
@@ -121,25 +117,6 @@ export function parseInboxQuery(params: URLSearchParams) {
   return result.success ? { ...result.data, limit: result.data.limit ?? 20 } : null;
 }
 
-const cursorRow = z.tuple([receiptTime, enquiryId]);
-
-function cursorSignature(key: Buffer, subject: string, state: EnquiryState | undefined, payload: string) {
-  return createHmac("sha256", key).update(JSON.stringify(["enquiry-cursor", subject, state ?? null, payload])).digest();
-}
-
-function decodeCursor(token: string, key: Buffer, subject: string, state?: EnquiryState) {
-  const match = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]{43})$/.exec(token);
-  if (!match) return null;
-  const signature = Buffer.from(match[2], "base64url");
-  if (!timingSafeEqual(signature, cursorSignature(key, subject, state, match[1]))) return null;
-  try {
-    const parsed = cursorRow.safeParse(JSON.parse(Buffer.from(match[1], "base64url").toString("utf8")));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
 export function enquiryEtag(entry: EnquiryRow) {
   return `"enquiry_${entry.id}_${entry.version}"`;
 }
@@ -159,7 +136,8 @@ export function enquiryProjection(entry: EnquiryRow) {
 export async function listEnquiries(founder: Founder, query: NonNullable<ReturnType<typeof parseInboxQuery>>) {
   const key = workflowKey();
   if (!key) return { problem: "TEMPORARILY_UNAVAILABLE" } as const;
-  const before = query.cursor ? decodeCursor(query.cursor, key, founder.userId, query.state) : null;
+  const scope = ["enquiry-cursor", founder.userId, query.state ?? null];
+  const before = query.cursor ? readAdminCursor(query.cursor, key, scope) : null;
   if (query.cursor && !before) return { problem: "INVALID_REQUEST" } as const;
 
   const { data, error, status } = await founder.client.rpc("list_tc27_enquiries", {
@@ -173,8 +151,7 @@ export async function listEnquiries(founder: Founder, query: NonNullable<ReturnT
   const last = items.at(-1);
   let nextCursor: string | null = null;
   if (last && rows.data.length > items.length) {
-    const payload = Buffer.from(JSON.stringify([last.receivedAt, last.id])).toString("base64url");
-    nextCursor = `${payload}.${cursorSignature(key, founder.userId, query.state, payload).toString("base64url")}`;
+    nextCursor = writeAdminCursor([last.receivedAt, last.id], key, scope);
   }
   return { data: { items, nextCursor } };
 }

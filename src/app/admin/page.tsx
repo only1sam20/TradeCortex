@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccountFrame } from "@/components/account-frame";
 import { SignOutButton } from "@/components/account-forms";
@@ -25,6 +26,7 @@ export default async function AdminPage() {
         <>
           <p>Founder access verified.</p>
           <FounderEnquiriesLink />
+          <Link className="button button-outline" href="/admin/students" prefetch={false}>Student roster</Link>
         </>
       ) : founder ? (
         <>

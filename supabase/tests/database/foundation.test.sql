@@ -4,9 +4,15 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(30);
 
-select is(
-    (select count(*) from pg_catalog.pg_tables where schemaname = 'academy'),
-    22::bigint,
+select is_empty(
+    $$select unnest(array[
+        'profiles', 'role_assignments', 'cohorts', 'cohort_phases', 'enrolments', 'enquiries',
+        'community_groups', 'lifetime_entitlements', 'student_invitations', 'delivery_outbox',
+        'telegram_class_groups', 'lessons', 'lesson_replays', 'telegram_memberships',
+        'content_entries', 'content_revisions', 'reviews', 'review_invitations',
+        'review_revisions', 'evidence_objects', 'admin_activity', 'abuse_counters'
+    ])
+    except select tablename::text from pg_catalog.pg_tables where schemaname = 'academy'$$,
     'All 22 foundation tables are present'
 );
 select ok(

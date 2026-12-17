@@ -1,17 +1,19 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import styles from "./account.module.css";
 
 const unavailable = "The account service is temporarily unavailable. Try again shortly.";
 
 export function SignInForm() {
+  const ready = useHydrated();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (!ready || busy) return;
     const fields = new FormData(event.currentTarget);
     setBusy(true);
     setMessage("");
@@ -40,7 +42,7 @@ export function SignInForm() {
   }
 
   return (
-    <form className={styles.form} onSubmit={signIn} method="post" aria-busy={busy}>
+    <form className={styles.form} onSubmit={signIn} method="post" aria-busy={busy || !ready}>
       <label className={styles.field}>
         Email address
         <input name="email" type="email" autoComplete="username" maxLength={254} required />
@@ -50,7 +52,7 @@ export function SignInForm() {
         <input name="password" type="password" autoComplete="current-password" maxLength={256} required />
       </label>
       <p className={styles.error} role="alert" hidden={!message}>{message}</p>
-      <button className="button button-primary" type="submit" disabled={busy}>
+      <button className="button button-primary" type="submit" disabled={busy || !ready}>
         {busy ? "Signing in…" : "Sign in"}
       </button>
     </form>

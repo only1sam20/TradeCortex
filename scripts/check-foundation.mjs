@@ -8,7 +8,10 @@ assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(target.hostname), "Use th
 const password = "TC27-local-fixture-2026!";
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const exerciseEnquiries = process.argv.includes("--enquiries");
-if (exerciseEnquiries) assert.ok(process.argv.includes("--founder-assurance"), "Enquiry smoke needs the fixture founder assurance check");
+const exerciseActivation = process.argv.includes("--activation");
+if (exerciseEnquiries || exerciseActivation) {
+  assert.ok(process.argv.includes("--founder-assurance"), "Admissions smoke needs the fixture founder assurance check");
+}
 
 function request(path, init) {
   return fetch(new URL(path, target), { redirect: "manual", ...init });
@@ -108,7 +111,7 @@ async function verifyFounderAssurance(cookie) {
   });
   let factorId;
   try {
-    if (exerciseEnquiries) {
+    if (exerciseEnquiries || exerciseActivation) {
       const enrollment = await mfaRequest("enrol");
       checkApi(enrollment, 201);
       const pending = await enrollment.json();
@@ -149,6 +152,10 @@ async function verifyFounderAssurance(cookie) {
     assert.match(await admin.text(), /Founder access verified/);
     console.log("PASS local Supabase Auth TOTP challenge and AAL2 founder gate");
     if (exerciseEnquiries) await checkEnquiryWorkflow(aal2);
+    if (exerciseActivation) {
+      const { checkActivation } = await import("./check-activation.mjs");
+      await checkActivation({ request, checkApi, checkProblem, accountCookie, appOrigin: target.origin, founderCookie: aal2 });
+    }
     return aal2;
   } finally {
     if (factorId) {

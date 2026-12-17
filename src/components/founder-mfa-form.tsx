@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import styles from "./account.module.css";
 
 const unavailable = "Authenticator verification is temporarily unavailable. Try again shortly.";
@@ -33,6 +34,7 @@ export function FounderMfaForm({ factors, pendingFactorId, canEnrol }: {
   pendingFactorId?: string;
   canEnrol: boolean;
 }) {
+  const ready = useHydrated();
   const [setup, setSetup] = useState<Setup>();
   const [busy, setBusy] = useState<Action>();
   const [message, setMessage] = useState<VerificationMessage>();
@@ -45,7 +47,7 @@ export function FounderMfaForm({ factors, pendingFactorId, canEnrol }: {
   }, [setup]);
 
   function start(action: Action) {
-    if (pending.current) return false;
+    if (!ready || pending.current) return false;
     pending.current = true;
     setBusy(action);
     setMessage(undefined);
@@ -118,7 +120,7 @@ export function FounderMfaForm({ factors, pendingFactorId, canEnrol }: {
           <label className={styles.field}>Setup key<input value={setup.key} readOnly autoComplete="off" spellCheck={false} /></label>
         </>
       ) : canEnrol ? (
-        <button className="button button-outline" type="button" disabled={Boolean(busy)} onClick={enrol}>
+        <button className="button button-outline" type="button" disabled={!ready || Boolean(busy)} onClick={enrol}>
           {busy === "enrol" ? "Setting up…" : "Set up authenticator"}
         </button>
       ) : !factors.length && !pendingFactorId ? <Link href="/sign-in">Sign in again to set up your authenticator</Link> : null}
@@ -138,7 +140,7 @@ export function FounderMfaForm({ factors, pendingFactorId, canEnrol }: {
             <input ref={codeInput} name="code" type="text" autoComplete="one-time-code" inputMode="numeric"
               minLength={6} maxLength={6} pattern="[0-9]{6}" required />
           </label>
-          <button className="button button-primary" type="submit" disabled={Boolean(busy)}>
+          <button className="button button-primary" type="submit" disabled={!ready || Boolean(busy)}>
             {busy === "verify" ? "Verifying…" : "Verify code"}
           </button>
         </form>
