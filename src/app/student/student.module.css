@@ -1,0 +1,108 @@
+.page {
+  display: grid;
+  align-content: start;
+  gap: clamp(1.5rem, 4vw, 2.75rem);
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+}
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pageHeader h1 {
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  overflow-wrap: anywhere;
+}
+
+.pageHeader p {
+  margin: 0.55rem 0 0;
+}
+
+.schedule,
+.reading {
+  display: grid;
+  gap: 1rem;
+}
+
+.lessonList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.65rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  min-width: 0;
+  border: 1px solid var(--divider);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.panel h2 {
+  font-size: clamp(1.35rem, 3vw, 1.65rem);
+}
+
+.panel p,
+.materials {
+  margin: 0;
+}
+
+.topic {
+  color: var(--muted);
+}
+
+.status {
+  color: var(--text);
+  font-size: 0.94rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+}
+
+.lessonLayout {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+.notes {
+  white-space: pre-wrap;
+}
+
+.materials {
+  padding-inline-start: 1.2rem;
+}
+
+.materials a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+@media (min-width: 780px) {
+  .lessonLayout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}

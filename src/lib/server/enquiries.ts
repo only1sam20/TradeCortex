@@ -8,7 +8,7 @@ import { enquiryLimits, enquiryStates } from "@/lib/enquiries";
 import type { ProblemCode } from "./api";
 import { requestAccess } from "./auth";
 import { authConfig } from "./config";
-import { readAdminCursor, workflowKey, writeAdminCursor } from "./admin-cursor";
+import { readAdminCursor, workflowKey, writeAdminCursor } from "./workflow-cursor";
 
 function textField(limit: number) {
   return z.string().trim().min(1).refine((value) => value.isWellFormed()

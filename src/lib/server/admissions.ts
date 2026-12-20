@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { deliveryStates, enrolmentStates } from "@/lib/enrolments";
-import { readAdminCursor, workflowKey, writeAdminCursor } from "./admin-cursor";
+import { readAdminCursor, workflowKey, writeAdminCursor } from "./workflow-cursor";
 import type { ProblemCode } from "./api";
 import { inboxActor } from "./enquiries";
 import { createInvitation } from "./invitation-secrets";
