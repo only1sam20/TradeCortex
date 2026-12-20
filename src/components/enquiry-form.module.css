@@ -1,0 +1,29 @@
+.panel {
+  display: grid;
+  gap: 0.65rem;
+  width: min(100%, 39rem);
+  padding: clamp(1rem, 5vw, 1.75rem);
+  border: 1px solid var(--divider);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+}
+
+.panel p { margin: 0; }
+.panel label { margin-top: 0.4rem; font-weight: 650; }
+.panel .error { color: var(--error); }
+
+.panel input, .panel textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--button-radius);
+  color: var(--text);
+  background: var(--canvas);
+}
+
+.panel [aria-invalid="true"] { border-color: var(--error); }
+.panel textarea { resize: vertical; }
+.panel button { justify-self: start; margin-top: 0.5rem; }
+.panel button:disabled { opacity: 0.75; }

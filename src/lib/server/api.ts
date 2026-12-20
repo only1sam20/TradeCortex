@@ -6,44 +6,61 @@ import { z } from "zod";
 const problems = {
   INVALID_REQUEST: [400, "Invalid request"],
   INVALID_CREDENTIALS: [401, "Email or password is incorrect"],
+  SIGN_IN_REQUIRED: [401, "Sign in to continue"],
   ACCESS_DENIED: [403, "Access denied"],
+  RESOURCE_UNAVAILABLE: [404, "Resource unavailable"],
+  STATE_CONFLICT: [409, "This action is unavailable for the current state"],
+  SIGN_IN_TO_CONTINUE: [409, "Sign in with the invited account to continue setup"],
+  SETUP_IN_PROGRESS: [409, "Account setup is already in progress. Try again shortly"],
+  REPLACEMENT_REQUIRED: [409, "Queue a replacement invitation to continue"],
+  FACTOR_ENROLMENT_UNAVAILABLE: [409, "Authenticator setup is unavailable for this account"],
+  FACTOR_CHALLENGE_UNAVAILABLE: [409, "The authenticator challenge or code is unavailable"],
+  CAPABILITY_UNAVAILABLE: [410, "The invitation or recovery proof is no longer available"],
+  STALE_RECORD: [412, "The record has changed. Reload it and try again"],
   UNSUPPORTED_MEDIA_TYPE: [415, "Send JSON for this request"],
-  VALIDATION_FAILED: [422, "Check the email and password fields"],
+  VALIDATION_FAILED: [422, "Check the submitted fields"],
+  PRECONDITION_REQUIRED: [428, "Open the current record and try again"],
   RATE_LIMITED: [429, "Too many requests. Try again shortly"],
   INTERNAL_ERROR: [500, "An unexpected error occurred"],
-  TEMPORARILY_UNAVAILABLE: [503, "The account service is temporarily unavailable"],
+  TEMPORARILY_UNAVAILABLE: [503, "The service is temporarily unavailable"],
 } as const;
 
-type ProblemCode = keyof typeof problems;
+export type ProblemCode = keyof typeof problems;
+
+type FieldError = { field: string; message: string };
 
 function apiResponse() {
   const requestId = randomUUID();
   const base = { "Cache-Control": "no-store", "X-Request-Id": requestId };
 
   return {
-    json(payload: unknown) {
-      return Response.json(payload, { headers: base });
+    json(payload: unknown, status = 200, extraHeaders?: Record<string, string>) {
+      return Response.json(payload, { status, headers: { ...extraHeaders, ...base } });
     },
     empty() {
       return new Response(null, { status: 204, headers: base });
     },
-    problem(code: ProblemCode) {
+    problem(code: ProblemCode, options?: { retryAfter?: number; invalidFields?: FieldError[] }) {
       const [status, title] = problems[code];
       const headers = new Headers(base);
       headers.set("Content-Type", "application/problem+json");
       if (status === 401) headers.set("WWW-Authenticate", 'Session realm="TradeCortex"');
-      if (status === 429) headers.set("Retry-After", "60");
+      if (status === 429) headers.set("Retry-After", String(options?.retryAfter ?? 60));
 
-      return Response.json({ type: "about:blank", title, status, code, requestId }, { status, headers });
+      return Response.json({ type: "about:blank", title, status, code, requestId,
+        ...(options?.invalidFields?.length ? { invalidFields: options.invalidFields } : {}),
+      }, { status, headers });
     },
   };
 }
 
-export function accountHandler(handler: (request: Request, response: ReturnType<typeof apiResponse>) => Promise<Response>) {
-  return async (request: Request) => {
+export function apiHandler<Arguments extends unknown[]>(
+  handler: (response: ReturnType<typeof apiResponse>, ...args: Arguments) => Promise<Response>,
+) {
+  return async (...args: Arguments) => {
     const response = apiResponse();
     try {
-      return await handler(request, response);
+      return await handler(response, ...args);
     } catch {
       return response.problem("INTERNAL_ERROR");
     }
@@ -70,13 +87,13 @@ const signInInput = z.strictObject({
   password: z.string().min(1).max(256),
 });
 
-export async function readSignIn(request: Request) {
+export async function readJson<Schema extends z.ZodType>(request: Request, schema: Schema, maxBytes = 4096) {
   const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
   if (contentType !== "application/json") return { problem: "UNSUPPORTED_MEDIA_TYPE" } as const;
   if (!request.body) return { problem: "INVALID_REQUEST" } as const;
 
   const reader = request.body.getReader();
-  const buffer = new Uint8Array(4096);
+  const buffer = new Uint8Array(maxBytes);
   let size = 0;
   try {
     for (;;) {
@@ -90,11 +107,15 @@ export async function readSignIn(request: Request) {
       size += value.byteLength;
     }
     const input: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, size)));
-    const result = signInInput.safeParse(input);
-    return result.success ? { data: result.data } : { problem: "VALIDATION_FAILED" } as const;
+    const result = schema.safeParse(input);
+    return result.success ? { data: result.data } : { problem: "VALIDATION_FAILED", issues: result.error.issues } as const;
   } catch {
     return { problem: "INVALID_REQUEST" } as const;
   } finally {
     reader.releaseLock();
   }
+}
+
+export function readSignIn(request: Request) {
+  return readJson(request, signInInput);
 }

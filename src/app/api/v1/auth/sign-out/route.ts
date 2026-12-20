@@ -1,8 +1,8 @@
-import { accountHandler, isSameOrigin } from "@/lib/server/api";
+import { apiHandler, isSameOrigin } from "@/lib/server/api";
 import { authForMutation } from "@/lib/server/auth";
 import { authConfig } from "@/lib/server/config";
 
-export const POST = accountHandler(async (request, response) => {
+export const POST = apiHandler(async (response, request: Request) => {
   const config = authConfig();
   if (!config) return response.problem("TEMPORARILY_UNAVAILABLE");
   if (!isSameOrigin(request, config.appOrigin)) return response.problem("ACCESS_DENIED");
