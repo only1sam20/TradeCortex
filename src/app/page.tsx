@@ -17,7 +17,7 @@ export default function Home() {
           </p>
           <div className="actions">
             <Link className="button button-primary" href="/tc27">Explore TC27</Link>
-            <a className="button button-outline" href="#free-guides">Free trading guides</a>
+            <Link className="button button-outline" href="/guides" prefetch={false}>Free trading guides</Link>
           </div>
         </div>
         <div className="cohort-art home-cohort-art">
@@ -40,7 +40,7 @@ export default function Home() {
 
       <section className="container guide-section" id="free-guides" aria-labelledby="guide-title">
         <h2 id="guide-title">Free trading guides</h2>
-        <p>The first beginner guides on TradingView, brokers and exchanges are being prepared.</p>
+        <Link href="/guides" prefetch={false}>Browse guides</Link>
       </section>
     </main>
   );

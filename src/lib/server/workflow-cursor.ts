@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { guideSlug } from "@/lib/guide-links";
 
 const positionSchema = z.tuple([z.iso.datetime(), z.uuid()]);
 const lessonPositionSchema = z.number().int().min(1).max(2147483647);
@@ -17,7 +18,7 @@ function signature(key: Buffer, scope: Scope, payload: string) {
   return createHmac("sha256", key).update(JSON.stringify([...scope, payload])).digest();
 }
 
-function writeCursor(position: Position | number, key: Buffer, scope: Scope) {
+function writeCursor(position: Position | number | string, key: Buffer, scope: Scope) {
   const payload = Buffer.from(JSON.stringify(position)).toString("base64url");
   return `${payload}.${signature(key, scope, payload).toString("base64url")}`;
 }
@@ -49,4 +50,22 @@ export function writeLessonCursor(position: number, key: Buffer, scope: Scope) {
 
 export function readLessonCursor(token: string, key: Buffer, scope: Scope) {
   return readCursor(token, key, scope, lessonPositionSchema);
+}
+
+export function writeContentCursor(id: string, key: Buffer, scope: Scope) {
+  return writeCursor(id, key, scope);
+}
+
+export function readContentCursor(token: string, key: Buffer, scope: Scope) {
+  return readCursor(token, key, scope, z.uuid());
+}
+
+const publicGuideScope = ["public-guides"] as const;
+
+export function writeGuideCursor(slug: string, key: Buffer) {
+  return writeCursor(slug, key, publicGuideScope);
+}
+
+export function readGuideCursor(token: string, key: Buffer) {
+  return readCursor(token, key, publicGuideScope, guideSlug);
 }

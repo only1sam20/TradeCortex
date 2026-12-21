@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 const links = [
   { href: "/", label: "Home" },
   { href: "/tc27", label: "Explore TC27" },
+  { href: "/guides", label: "Free guides" },
   { href: "/sign-in", label: "Student sign in" },
 ];
 

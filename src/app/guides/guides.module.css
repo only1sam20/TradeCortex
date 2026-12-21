@@ -1,0 +1,65 @@
+.page {
+  padding-block: clamp(40px, 6vw, 76px);
+}
+
+.page h1 {
+  max-width: 26ch;
+  margin-block-end: 1.75rem;
+  font-size: clamp(2.15rem, 4.8vw, 3.9rem);
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: grid;
+  max-width: 76ch;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list a {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--button-radius);
+  color: var(--text);
+  background: var(--surface);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.list a:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+  text-decoration: underline;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block-end: 0.85rem;
+}
+
+.body {
+  max-width: 72ch;
+  color: var(--body-text);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tutorial {
+  margin-block-start: 1.75rem;
+}
