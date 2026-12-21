@@ -27,6 +27,7 @@ export default async function AdminPage() {
           <p>Founder access verified.</p>
           <FounderEnquiriesLink />
           <Link className="button button-outline" href="/admin/students" prefetch={false}>Student roster</Link>
+          <Link className="button button-outline" href="/admin/lessons" prefetch={false}>Lessons</Link>
         </>
       ) : founder ? (
         <>

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { lessonMaterialUrl, privateReplayUrl } from "@/lib/lesson-links";
 import type { ProblemCode } from "./api";
 import { requestAccess } from "./auth";
 import { readLessonCursor, workflowKey, writeLessonCursor } from "./workflow-cursor";
@@ -18,16 +19,11 @@ const lessonCard = z.strictObject({
   startsAt: z.iso.datetime().nullable(),
   replayStatus,
 });
-const materialUrl = z.string().max(2048).refine((value) => {
-  if (!value.startsWith("https://") || /[\s\\]/.test(value)) return false;
-  const url = URL.parse(value);
-  return !!url && url.protocol === "https:" && !url.username && !url.password;
-});
 const studentLesson = lessonCard.extend({
   cohortCode,
   timeZone: z.string().min(1).max(80),
   notes: z.string().max(20000),
-  materials: z.array(z.strictObject({ label: z.string().min(1).max(120), url: materialUrl })).max(30),
+  materials: z.array(z.strictObject({ label: z.string().min(1).max(120), url: lessonMaterialUrl })).max(30),
   joinStatus: z.enum(["available", "group_approval_required", "pending"]),
 });
 const listResult = z.strictObject({
@@ -38,9 +34,7 @@ const listResult = z.strictObject({
 const detailResult = z.strictObject({ outcome: z.literal("ok"), lesson: studentLesson });
 const replayResult = z.strictObject({
   outcome: z.literal("available"),
-  location: z.string().max(2048)
-    .regex(/^https:\/\/t\.me\/c\/[1-9][0-9]*\/[1-9][0-9]*(?:\/[1-9][0-9]*)?$/)
-    .refine((value) => URL.parse(value)?.href === value),
+  location: privateReplayUrl,
 });
 const listQuery = z.strictObject({
   cursor: z.string().min(1).max(512).optional(),

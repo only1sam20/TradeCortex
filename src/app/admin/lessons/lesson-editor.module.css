@@ -1,0 +1,72 @@
+.form,
+.fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields fieldset {
+  padding: 1rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--button-radius);
+}
+
+.fields legend,
+.fields label {
+  font-weight: 650;
+}
+
+.fields label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.fields :is(input, textarea, select):not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  color: var(--text);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--button-radius);
+}
+
+.fields textarea {
+  resize: vertical;
+}
+
+.fields button {
+  justify-self: start;
+}
+
+.fields label.checkbox {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.55rem;
+}
+
+.pair,
+.material {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+@media (min-width: 680px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .material {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: end;
+  }
+}

@@ -13,6 +13,7 @@ const problems = {
   GROUP_APPROVAL_REQUIRED: [409, "Group approval is required"],
   REPLAY_PENDING: [409, "This replay is pending"],
   REPLAY_OUTSIDE_ACCESS_PERIOD: [409, "This replay is outside your access period"],
+  INVALID_REPLAY_DESTINATION: [422, "Check the private Telegram replay link"],
   SIGN_IN_TO_CONTINUE: [409, "Sign in with the invited account to continue setup"],
   SETUP_IN_PROGRESS: [409, "Account setup is already in progress. Try again shortly"],
   REPLACEMENT_REQUIRED: [409, "Queue a replacement invitation to continue"],

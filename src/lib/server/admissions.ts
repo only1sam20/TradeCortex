@@ -3,7 +3,8 @@ import "server-only";
 import { z } from "zod";
 import { deliveryStates, enrolmentStates } from "@/lib/enrolments";
 import { readAdminCursor, workflowKey, writeAdminCursor } from "./workflow-cursor";
-import type { ProblemCode } from "./api";
+import { isSameOrigin, type ProblemCode } from "./api";
+import { authConfig } from "./config";
 import { inboxActor } from "./enquiries";
 import { createInvitation } from "./invitation-secrets";
 
@@ -24,6 +25,15 @@ export const approvalInput = z.union([
   z.strictObject({ cohortCode, name, email }),
 ]);
 export const invitationAction = z.strictObject({ action: z.enum(["retry_delivery", "replace"]) });
+export const membershipDecisionInput = z.strictObject({
+  groupId: enrolmentId,
+  state: z.enum(["approved", "removed"]),
+});
+export const replayEntitlementInput = z.discriminatedUnion("state", [
+  z.strictObject({ state: z.enum(["pending", "revoked"]), startsAt: z.null().optional(), endsAt: z.null().optional() }),
+  z.strictObject({ state: z.literal("time_limited"), startsAt: timestamp, endsAt: timestamp }),
+  z.strictObject({ state: z.literal("open_ended"), startsAt: timestamp, endsAt: z.null().optional() }),
+]);
 
 const adminEnrolment = z.strictObject({
   id: enrolmentId,
@@ -32,11 +42,7 @@ const adminEnrolment = z.strictObject({
   name: z.string(),
   email: z.string(),
   state,
-  replayEntitlement: z.discriminatedUnion("state", [
-    z.strictObject({ state: z.enum(["pending", "revoked"]), startsAt: z.null().optional(), endsAt: z.null().optional() }),
-    z.strictObject({ state: z.literal("time_limited"), startsAt: timestamp, endsAt: timestamp }),
-    z.strictObject({ state: z.literal("open_ended"), startsAt: timestamp, endsAt: z.null().optional() }),
-  ]),
+  replayEntitlement: replayEntitlementInput,
   invitation: z.strictObject({ generation: z.number().int().positive(), expiresAt: timestamp, state: z.enum(deliveryStates) }).nullable(),
   currentClassGroupId: enrolmentId.nullable(),
   memberships: z.array(z.strictObject({ groupId: enrolmentId,
@@ -59,6 +65,22 @@ export function enrolmentEtag(entry: RosterEntry) {
 
 export function readEnrolmentVersion(tag: string) {
   return /^"[A-Za-z0-9_-]{1,94}"$/.test(tag) ? tag.slice(1, -1) : null;
+}
+
+export async function enrolmentControlAccess(request: Request, requestedId: string) {
+  const caller = await inboxActor();
+  if (caller.problem) return { problem: caller.problem } as const;
+  const config = authConfig();
+  if (!config) return { problem: "TEMPORARILY_UNAVAILABLE" } as const;
+  if (!isSameOrigin(request, config.appOrigin)) return { problem: "ACCESS_DENIED" } as const;
+
+  const id = enrolmentId.safeParse(requestedId.toLowerCase());
+  if (!id.success) return { problem: "RESOURCE_UNAVAILABLE" } as const;
+  const tag = request.headers.get("If-Match");
+  if (!tag) return { problem: "PRECONDITION_REQUIRED" } as const;
+  const version = readEnrolmentVersion(tag);
+  if (!version) return { problem: "INVALID_REQUEST" } as const;
+  return { access: caller.access, id: id.data, version } as const;
 }
 
 const rosterQuery = z.strictObject({
@@ -146,4 +168,26 @@ export async function recoverInvitation(founder: Founder, id: string, version: s
   if (data?.outcome !== "queued") return mutationProblem(data?.outcome);
   const entry = rosterEntry.safeParse(data.entry);
   return entry.success ? { data: entry.data } : { problem: "INTERNAL_ERROR" } as const;
+}
+
+function updatedEnrolment(data: { outcome?: unknown; entry?: unknown } | null) {
+  if (data?.outcome !== "updated") return mutationProblem(data?.outcome);
+  const entry = rosterEntry.safeParse(data.entry);
+  return entry.success ? { data: entry.data } : { problem: "INTERNAL_ERROR" } as const;
+}
+
+export async function recordTelegramMembership(founder: Founder, id: string, version: string,
+  input: z.infer<typeof membershipDecisionInput>) {
+  const { data, error, status } = await founder.client.rpc("set_tc27_telegram_membership", {
+    p_id: id, p_version: version, p_group_id: input.groupId, p_state: input.state,
+  });
+  return error ? providerProblem(error, status) : updatedEnrolment(data);
+}
+
+export async function setReplayEntitlement(founder: Founder, id: string, version: string,
+  input: z.infer<typeof replayEntitlementInput>) {
+  const { data, error, status } = await founder.client.rpc("set_tc27_replay_entitlement", {
+    p_id: id, p_version: version, p_state: input.state, p_starts_at: input.startsAt ?? null, p_ends_at: input.endsAt ?? null,
+  });
+  return error ? providerProblem(error, status) : updatedEnrolment(data);
 }
