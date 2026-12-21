@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import type { AdminEnrolment } from "@/lib/server/admissions";
+import { enrolmentLabels } from "@/lib/enrolments";
 import { useHydrated } from "@/lib/use-hydrated";
 import { readWatDateTime, writeWatDateTime } from "@/lib/wat";
 import fields from "@/components/account.module.css";
@@ -10,8 +11,11 @@ import styles from "../../enquiries/inbox.module.css";
 type Replay = AdminEnrolment["replayEntitlement"];
 type Membership = AdminEnrolment["memberships"][number];
 type MembershipWrite = { groupId: string; state: "approved" | "removed" };
-type Change = { route: "telegram-membership"; body: MembershipWrite } | { route: "replay-entitlement"; body: Replay };
-type Notice = { text: string; error?: true; reload?: true };
+type Change =
+  | { route: "state"; body: { state: "active" | "paused" | "ended" } }
+  | { route: "telegram-membership"; body: MembershipWrite }
+  | { route: "replay-entitlement"; body: Replay };
+type Notice = { text: string; error?: true; reload?: true; area?: "state" };
 
 const replayLabels: Record<Replay["state"], string> = {
   pending: "Pending", revoked: "Revoked", time_limited: "Time-limited", open_ended: "Open-ended",
@@ -19,6 +23,11 @@ const replayLabels: Record<Replay["state"], string> = {
 const groupLabels: Record<Membership["state"], string> = {
   request_needed: "Request needed", awaiting_approval: "Awaiting approval", approved: "Approved",
   removal_due: "Removal due", removed: "Removed",
+};
+const conflictMessage: Record<Change["route"], string> = {
+  state: "This change is unavailable for the current enrolment or linked student account.",
+  "replay-entitlement": "This grant is unavailable for the current enrolment or replay policy.",
+  "telegram-membership": "This Telegram decision is unavailable for the current enrolment or group.",
 };
 
 function dateValue(value: string, saved: string | null) {
@@ -31,11 +40,7 @@ function changeError(status: number, route: Change["route"]): Notice {
   if (status === 404 || status === 412 || status === 428) {
     return { error: true, reload: true, text: "The enrolment changed. Reload its current settings before saving." };
   }
-  if (status === 409) return {
-    error: true,
-    text: route === "replay-entitlement" ? "This grant is unavailable for the current enrolment or replay policy."
-      : "This Telegram decision is unavailable for the current enrolment or group.",
-  };
+  if (status === 409) return { error: true, text: conflictMessage[route] };
   if (status === 422) return { error: true, text: "Check the selected access settings and dates." };
   if (status === 429) return { error: true, text: "Too many requests. Try again shortly." };
   return { error: true, text: "The access settings could not be saved. Try again." };
@@ -49,6 +54,7 @@ export function StudentAccessControls({ initial, initialTag }: {
   const [tag, setTag] = useState(initialTag);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const [replayMode, setReplayMode] = useState(initial.replayEntitlement.state);
   const [starts, setStarts] = useState(writeWatDateTime(initial.replayEntitlement.startsAt ?? null));
   const [ends, setEnds] = useState(writeWatDateTime(initial.replayEntitlement.endsAt ?? null));
@@ -61,26 +67,34 @@ export function StudentAccessControls({ initial, initialTag }: {
     inFlight.current = true;
     setBusy(true);
     setNotice(null);
+    const stateChange = change.route === "state";
+    const area = stateChange ? "state" : undefined;
+    const endpoint = '/api/v1/admin/enrolments/' + entry.id;
     try {
-      const response = await fetch(`/api/v1/admin/enrolments/${entry.id}/${change.route}`, {
-        method: "PUT", headers: { "Content-Type": "application/json", "If-Match": tag },
+      const response = await fetch(stateChange ? endpoint : endpoint + "/" + change.route, {
+        method: stateChange ? "PATCH" : "PUT", headers: { "Content-Type": "application/json", "If-Match": tag },
         body: JSON.stringify(change.body),
       });
       if (response.status !== 200) {
-        setNotice(changeError(response.status, change.route));
+        setNotice({ ...changeError(response.status, change.route), area });
         return;
       }
       const updated: AdminEnrolment = await response.json();
       const nextTag = response.headers.get("ETag");
       if (updated.id !== entry.id || !nextTag || !updated.replayEntitlement || !Array.isArray(updated.memberships)) {
-        setNotice({ error: true, reload: true, text: "Reload the enrolment to confirm its saved settings." });
+        setNotice({ error: true, reload: true, area, text: "Reload the enrolment to confirm its saved settings." });
         return;
       }
       setEntry(updated);
       setTag(nextTag);
-      setNotice({ text: change.route === "telegram-membership" ? "Telegram membership recorded." : "Replay access saved." });
+      if (stateChange) {
+        setConfirmEnd(false);
+        setNotice({ area, text: `Enrolment status updated to ${enrolmentLabels[updated.state].toLowerCase()}.` });
+      } else {
+        setNotice({ text: change.route === "telegram-membership" ? "Telegram membership recorded." : "Replay access saved." });
+      }
     } catch {
-      setNotice(changeError(500, change.route));
+      setNotice({ ...changeError(500, change.route), area });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -110,8 +124,48 @@ export function StudentAccessControls({ initial, initialTag }: {
   }
   const editReplay = entry.state === "active" || entry.state === "paused";
   const showStart = replayMode === "time_limited" || replayMode === "open_ended";
+  const noticeContent = notice && (
+    <>
+      <p className={notice.error ? styles.error : undefined} role={notice.error ? "alert" : "status"}>{notice.text}</p>
+      {notice.reload && <button type="button" className="button button-outline" onClick={() => window.location.reload()}>Reload enrolment</button>}
+    </>
+  );
   return (
     <>
+      <section className={styles.panel} aria-labelledby="enrolment-state-heading" aria-busy={busy}>
+        <h2 id="enrolment-state-heading">Class access</h2>
+        <dl className={styles.meta}>
+          <div><dt>Enrolment status</dt><dd>{enrolmentLabels[entry.state]}</dd></div>
+        </dl>
+        {editReplay && (
+          <>
+            {confirmEnd ? (
+              <>
+                <p>Ending permanently closes this enrolment and stops lesson and replay access.</p>
+                <div className={styles.actions}>
+                  <button type="button" className="button button-primary" disabled={disabled}
+                    onClick={() => save({ route: "state", body: { state: "ended" } })}>Confirm end access</button>
+                  <button type="button" className="button button-outline" disabled={busy}
+                    onClick={() => setConfirmEnd(false)}>Cancel</button>
+                </div>
+              </>
+            ) : (
+              <div className={styles.actions}>
+                {entry.state === "active" ? (
+                  <button type="button" className="button button-outline" disabled={disabled}
+                    onClick={() => save({ route: "state", body: { state: "paused" } })}>Pause class access</button>
+                ) : (
+                  <button type="button" className="button button-outline" disabled={disabled}
+                    onClick={() => save({ route: "state", body: { state: "active" } })}>Restore class access</button>
+                )}
+                <button type="button" className="button button-outline" disabled={disabled}
+                  onClick={() => setConfirmEnd(true)}>End class access</button>
+              </div>
+            )}
+          </>
+        )}
+        {notice?.area === "state" && noticeContent}
+      </section>
       <section className={styles.panel} aria-labelledby="telegram-membership-heading" aria-busy={busy}>
         <h2 id="telegram-membership-heading">Telegram membership</h2>
         {groups.length > 0 ? (
@@ -176,11 +230,12 @@ export function StudentAccessControls({ initial, initialTag }: {
                 <input type="datetime-local" required value={ends} onChange={(event) => setEnds(event.currentTarget.value)} disabled={disabled} />
               </label>
             )}
-            <button type="submit" className="button button-primary" disabled={disabled}>Save replay access</button>
+            <button type="submit" className="button button-primary" disabled={disabled || (entry.state !== "active" && showStart)}>
+              Save replay access
+            </button>
           </form>
         )}
-        {notice && <p className={notice.error ? styles.error : undefined} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
-        {notice?.reload && <button type="button" className="button button-outline" onClick={() => window.location.reload()}>Reload enrolment</button>}
+        {notice?.area !== "state" && noticeContent}
       </section>
     </>
   );

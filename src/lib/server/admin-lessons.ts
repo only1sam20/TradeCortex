@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { lessonMaterialUrl, privateReplayUrl } from "@/lib/lesson-links";
+import { lessonMaterialUrl, liveClassUrl, privateReplayUrl } from "@/lib/lesson-links";
 import type { ProblemCode } from "./api";
 import { inboxActor } from "./enquiries";
 import { lessonId, parseStudentLessonListQuery } from "./student-lessons";
@@ -28,7 +28,7 @@ export const lessonEditSchema = z.strictObject({
   })).max(30),
   state: lessonState,
   showInPublicSchedule: z.boolean(),
-  liveDestination: z.strictObject({ groupId: z.uuid(), url: privateReplayUrl }).nullable(),
+  liveDestination: z.strictObject({ groupId: z.uuid(), url: liveClassUrl }).nullable(),
 });
 export const replayPublicationSchema = z.strictObject({ postUrl: privateReplayUrl });
 const lessonRecord = z.strictObject({

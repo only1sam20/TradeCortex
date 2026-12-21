@@ -26,6 +26,10 @@ const config: NextConfig = {
         source,
         headers: privateHeaders,
       })),
+      {
+        source: "/student",
+        headers: [{ key: "Referrer-Policy", value: "same-origin" }],
+      },
     ];
   },
 };

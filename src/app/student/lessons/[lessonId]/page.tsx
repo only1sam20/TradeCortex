@@ -52,19 +52,31 @@ export default async function StudentLessonPage({ params }: { params: Promise<{ 
             </section>
           )}
         </div>
-        <section className={styles.panel} aria-labelledby="replay-title">
-          <h2 id="replay-title">Class replay</h2>
-          {lesson.replayStatus === "available" ? (
-            <>
-              <a href={`/api/v1/student/lessons/${lesson.id}/replay`} className="button button-primary" rel="noreferrer">
-                Watch Replay
+        <div className={styles.reading}>
+          <section className={styles.panel} aria-labelledby="live-class-title">
+            <h2 id="live-class-title">Live class</h2>
+            {lesson.joinStatus === "available" ? (
+              <a href={`/api/v1/student/lessons/${lesson.id}/join`} className="button button-primary" rel="noreferrer">
+                Join live class
               </a>
-              <p>Opens in Telegram.</p>
-            </>
-          ) : (
-            <p>{replayLabels[lesson.replayStatus]}.</p>
-          )}
-        </section>
+            ) : lesson.joinStatus === "group_approval_required" ? (
+              <p>Group approval is required. <Link href="/student" prefetch={false}>Check your class group status</Link>.</p>
+            ) : <p>Live class link pending.</p>}
+          </section>
+          <section className={styles.panel} aria-labelledby="replay-title">
+            <h2 id="replay-title">Class replay</h2>
+            {lesson.replayStatus === "available" ? (
+              <>
+                <a href={`/api/v1/student/lessons/${lesson.id}/replay`} className="button button-primary" rel="noreferrer">
+                  Watch Replay
+                </a>
+                <p>Opens in Telegram.</p>
+              </>
+            ) : (
+              <p>{replayLabels[lesson.replayStatus]}.</p>
+            )}
+          </section>
+        </div>
       </div>
     </main>
   );

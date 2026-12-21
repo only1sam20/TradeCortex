@@ -6,10 +6,10 @@ import type { ProblemCode } from "./api";
 import { requestAccess } from "./auth";
 import { readLessonCursor, workflowKey, writeLessonCursor } from "./workflow-cursor";
 
-type StudentAccess = Extract<Awaited<ReturnType<typeof requestAccess>>, { kind: "account" }>;
+export type StudentAccess = Extract<Awaited<ReturnType<typeof requestAccess>>, { kind: "account" }>;
 type Failure = { problem: ProblemCode };
 
-const cohortCode = z.string().regex(/^[A-Z0-9][A-Z0-9-]{1,23}$/);
+export const studentCohortCode = z.string().regex(/^[A-Z0-9][A-Z0-9-]{1,23}$/);
 export const lessonId = z.uuid();
 const replayStatus = z.enum(["pending", "available", "group_approval_required", "outside_access_period"]);
 const lessonCard = z.strictObject({
@@ -20,7 +20,7 @@ const lessonCard = z.strictObject({
   replayStatus,
 });
 const studentLesson = lessonCard.extend({
-  cohortCode,
+  cohortCode: studentCohortCode,
   timeZone: z.string().min(1).max(80),
   notes: z.string().max(20000),
   materials: z.array(z.strictObject({ label: z.string().min(1).max(120), url: lessonMaterialUrl })).max(30),
@@ -52,14 +52,14 @@ export async function studentLessonAccess() {
 }
 
 export function parseStudentLessonListQuery(code: string, params: URLSearchParams) {
-  const cohort = cohortCode.safeParse(code);
+  const cohort = studentCohortCode.safeParse(code);
   if (!cohort.success || new Set(params.keys()).size !== params.size) return null;
   const options = listQuery.safeParse(Object.fromEntries(params));
   if (!options.success) return null;
   return { cohortCode: cohort.data, cursor: options.data.cursor, limit: options.data.limit ?? 20 };
 }
 
-function providerProblem(error: { code: string }, status: number): Failure {
+export function studentProviderProblem(error: { code: string }, status: number): Failure {
   if (status === 429) return { problem: "RATE_LIMITED" };
   if (error.code === "42501") return { problem: "ACCESS_DENIED" };
   if (status === 0 || status >= 500 || error.code === "PGRST202") return { problem: "TEMPORARILY_UNAVAILABLE" };
@@ -75,7 +75,7 @@ export async function listStudentLessons(student: StudentAccess, query: NonNulla
   const { data, error, status } = await student.client.rpc("list_tc_student_lessons", {
     p_cohort_code: query.cohortCode, p_after: position, p_limit: query.limit,
   });
-  if (error) return providerProblem(error, status);
+  if (error) return studentProviderProblem(error, status);
   if (data?.outcome === "unavailable") return { problem: "RESOURCE_UNAVAILABLE" } as const;
   if (data?.outcome === "invalid") return { problem: "INVALID_REQUEST" } as const;
   const result = listResult.safeParse(data);
@@ -87,7 +87,7 @@ export async function listStudentLessons(student: StudentAccess, query: NonNulla
 
 export async function readStudentLesson(student: StudentAccess, id: string) {
   const { data, error, status } = await student.client.rpc("read_tc_student_lesson", { p_lesson_id: id });
-  if (error) return providerProblem(error, status);
+  if (error) return studentProviderProblem(error, status);
   if (data?.outcome === "unavailable") return { problem: "RESOURCE_UNAVAILABLE" } as const;
   const result = detailResult.safeParse(data);
   return result.success ? { data: result.data.lesson } as const : { problem: "INTERNAL_ERROR" } as const;
@@ -95,7 +95,7 @@ export async function readStudentLesson(student: StudentAccess, id: string) {
 
 export async function openStudentReplay(student: StudentAccess, id: string) {
   const { data, error, status } = await student.client.rpc("open_tc_student_replay", { p_lesson_id: id });
-  if (error) return providerProblem(error, status);
+  if (error) return studentProviderProblem(error, status);
   switch (data?.outcome) {
     case "unavailable": return { problem: "RESOURCE_UNAVAILABLE" } as const;
     case "pending": return { problem: "REPLAY_PENDING" } as const;

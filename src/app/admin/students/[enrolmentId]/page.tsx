@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { enrolmentLabels } from "@/lib/enrolments";
 import { enrolmentEtag, enrolmentId, enrolmentProjection, founderAdmissionAccess, readEnrolment } from "@/lib/server/admissions";
 import { EnquiryFrame as AdminFrame } from "../../enquiries/inbox";
 import styles from "../../enquiries/inbox.module.css";
 import { AdmissionsProblem, rosterHref, rosterSearch, type RosterSearchValues } from "../roster";
 import { InvitationActions } from "./invitation-actions";
 import { StudentAccessControls } from "./access-controls";
+import { CommunityGrant } from "./community-grant";
 
 export const metadata: Metadata = { title: "Student details" };
 
@@ -38,12 +38,12 @@ export default async function StudentDetails({ params, searchParams }: Props) {
         <dl className={styles.meta}>
           <div><dt>Cohort</dt><dd>{entry.cohortCode}</dd></div>
           <div><dt>Email</dt><dd>{entry.email}</dd></div>
-          <div><dt>Enrolment status</dt><dd>{enrolmentLabels[entry.state]}</dd></div>
         </dl>
       </section>
       <InvitationActions key={enrolmentEtag(entry)} id={entry.id} eligible={entry.state === "invited"}
         initialInvitation={entry.invitation} initialEtag={enrolmentEtag(entry)} />
       <StudentAccessControls initial={enrolmentProjection(entry)} initialTag={enrolmentEtag(entry)} />
+      <CommunityGrant profileId={entry.profileId} />
     </AdminFrame>
   );
 }

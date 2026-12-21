@@ -25,6 +25,7 @@ export const approvalInput = z.union([
   z.strictObject({ cohortCode, name, email }),
 ]);
 export const invitationAction = z.strictObject({ action: z.enum(["retry_delivery", "replace"]) });
+export const enrolmentUpdateInput = z.strictObject({ state: z.enum(["active", "paused", "ended"]) });
 export const membershipDecisionInput = z.strictObject({
   groupId: enrolmentId,
   state: z.enum(["approved", "removed"]),
@@ -174,6 +175,14 @@ function updatedEnrolment(data: { outcome?: unknown; entry?: unknown } | null) {
   if (data?.outcome !== "updated") return mutationProblem(data?.outcome);
   const entry = rosterEntry.safeParse(data.entry);
   return entry.success ? { data: entry.data } : { problem: "INTERNAL_ERROR" } as const;
+}
+
+export async function updateEnrolmentState(founder: Founder, id: string, version: string,
+  input: z.infer<typeof enrolmentUpdateInput>) {
+  const { data, error, status } = await founder.client.rpc("update_tc27_enrolment_state", {
+    p_id: id, p_version: version, p_state: input.state,
+  });
+  return error ? providerProblem(error, status) : updatedEnrolment(data);
 }
 
 export async function recordTelegramMembership(founder: Founder, id: string, version: string,

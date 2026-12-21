@@ -11,6 +11,9 @@ const problems = {
   RESOURCE_UNAVAILABLE: [404, "Resource unavailable"],
   STATE_CONFLICT: [409, "This action is unavailable for the current state"],
   GROUP_APPROVAL_REQUIRED: [409, "Group approval is required"],
+  GROUP_INVITE_UNAVAILABLE: [409, "The class group invitation is unavailable"],
+  LIVE_LINK_PENDING: [409, "The live class link is pending"],
+  COMMUNITY_INVITE_UNAVAILABLE: [409, "The community invitation is unavailable"],
   REPLAY_PENDING: [409, "This replay is pending"],
   REPLAY_OUTSIDE_ACCESS_PERIOD: [409, "This replay is outside your access period"],
   INVALID_REPLAY_DESTINATION: [422, "Check the private Telegram replay link"],
@@ -44,8 +47,8 @@ function apiResponse() {
     empty() {
       return new Response(null, { status: 204, headers: base });
     },
-    redirect(location: string) {
-      return new Response(null, { status: 302, headers: { ...base, Location: location, "Referrer-Policy": "no-referrer" } });
+    redirect(location: string, status: 302 | 303 = 302) {
+      return new Response(null, { status, headers: { ...base, Location: location, "Referrer-Policy": "no-referrer" } });
     },
     problem(code: ProblemCode, options?: { retryAfter?: number; invalidFields?: FieldError[] }) {
       const [status, title] = problems[code];
