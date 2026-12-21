@@ -1,0 +1,44 @@
+.page {
+  display: grid;
+  gap: clamp(28px, 5vw, 64px);
+  padding-block: clamp(40px, 6vw, 76px);
+}
+
+.page h1 {
+  max-width: 22ch;
+  margin-block-end: 1.35rem;
+  font-size: clamp(2.15rem, 5.25vw, 4.75rem);
+  overflow-wrap: anywhere;
+}
+
+.withPortrait {
+  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr);
+  align-items: start;
+}
+
+.body {
+  max-width: 70ch;
+  color: var(--body-text);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.portrait {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border: 1px solid var(--divider);
+  border-radius: var(--panel-radius);
+}
+
+.actions {
+  margin-block-start: 1.75rem;
+}
+
+@media (max-width: 760px) {
+  .withPortrait {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

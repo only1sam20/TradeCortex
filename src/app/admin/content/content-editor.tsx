@@ -12,7 +12,7 @@ import { contentKinds, contentLabels } from "./content-kinds";
 const endpoint = "/api/v1/admin/content";
 const optionalFields = {
   home: { key: "youtubeVideoId", label: "YouTube video ID", maxLength: 11, pattern: "[A-Za-z0-9_\\-]{11}" },
-  founder: { key: "photoAssetRef", label: "Photo asset reference", maxLength: 400 },
+  founder: { key: "photoAssetRef", label: "Approved portrait filename", maxLength: 400 },
   guide: { key: "youtubeUrl", label: "YouTube video URL", maxLength: 2048 },
   mentorship: null,
   cohort: { key: "enquiryPath", label: "Enquiry page path", maxLength: 512 },
@@ -253,7 +253,6 @@ export function ContentEditor({ initialKind, initialEntry, initialEtag }: {
       {entry && (
         <section className={styles.panel} aria-labelledby="publication-heading">
           <h2 id="publication-heading">Publication</h2>
-          {kind !== "guide" && <p>Publication records the approved revision. Public pages for this content kind are planned for a later milestone.</p>}
           {draft && <details className={formStyles.fields}>
             <summary>Preview saved draft</summary>
             <RevisionPreview kind={kind} revision={draft} />

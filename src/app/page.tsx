@@ -1,20 +1,24 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ProgrammePhases } from "@/components/programme-phases";
+import { readPublicHome } from "@/lib/server/public-home";
+import { AcademyIntroduction } from "./academy-introduction";
+import styles from "./home.module.css";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const { data: home } = await readPublicHome();
   return (
     <main id="main-content" tabIndex={-1}>
       <section className="container hero">
         <div>
           <p className="eyebrow">Online trading academy</p>
-          <h1>
-            Learn to read<br className="hero-break" /> <span>the market.</span>
-          </h1>
-          <p className="intro">
-            Build a foundation in trading with Samuel Adeyemo, founder and lead tutor of TradeCortex.
-            Explore TC27 for six months of teaching and guidance.
-          </p>
+          {home ? <h1 className={styles.copy}>{home.title}</h1> : (
+            <h1>Learn to read<br className="hero-break" /> <span>the market.</span></h1>
+          )}
+          <p className={home ? `intro ${styles.copy}` : "intro"}>{home?.body
+            ?? "Build a foundation in trading with Samuel Adeyemo, founder and lead tutor of TradeCortex. Explore TC27 for six months of teaching and guidance."}</p>
           <div className="actions">
             <Link className="button button-primary" href="/tc27">Explore TC27</Link>
             <Link className="button button-outline" href="/guides" prefetch={false}>Free trading guides</Link>
@@ -30,6 +34,7 @@ export default function Home() {
             preload
           />
           <p>Trade Like Sam <span>2027 mentorship cohort</span></p>
+          {home?.youtubeVideoId && <AcademyIntroduction videoId={home.youtubeVideoId} />}
         </div>
       </section>
 

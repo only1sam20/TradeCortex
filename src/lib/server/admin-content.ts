@@ -1,7 +1,8 @@
 import "server-only";
 
 import { z } from "zod";
-import { guideSlug, guideVideoUrl } from "@/lib/guide-links";
+import { contentSlug } from "@/lib/content-slug";
+import { guideVideoUrl } from "@/lib/guide-links";
 import { apiHandler, isSameOrigin, readJson, type ProblemCode } from "./api";
 import { authConfig } from "./config";
 import { inboxActor } from "./enquiries";
@@ -40,7 +41,7 @@ const attributes = {
 
 export const contentCreateSchema = z.strictObject({
   kind,
-  slug: guideSlug,
+  slug: contentSlug,
   cohortCode: cohortCode.optional(),
   draft: contentDraftSchema,
 }).refine((input) => (input.kind === "cohort") === (input.cohortCode !== undefined))
@@ -64,7 +65,7 @@ const revision = z.strictObject({ id: contentId, createdAt: timestamp, content: 
 const entry = z.strictObject({
   id: contentId,
   kind,
-  slug: guideSlug,
+  slug: contentSlug,
   cohortCode: cohortCode.nullable(),
   draft: revision.nullable(),
   published: revision.nullable(),

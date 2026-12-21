@@ -5,10 +5,17 @@ const privateHeaders = [
   { key: "Referrer-Policy", value: "no-referrer" },
 ];
 
+const founderPortraitFiles = ["./assets/founder-portraits/founder-*.{webp,png,jpg,jpeg}"];
+
 const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/about": founderPortraitFiles,
+    "/api/v1/public/about": founderPortraitFiles,
+    "/api/v1/public/about/photo": founderPortraitFiles,
+  },
   async headers() {
     return [
       {

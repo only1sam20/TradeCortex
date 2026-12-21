@@ -1,0 +1,57 @@
+.title,
+.body,
+.lessons li {
+  overflow-wrap: anywhere;
+}
+
+.body {
+  max-width: 72ch;
+  color: var(--body-text);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.overview {
+  margin-block: clamp(28px, 5vw, 58px);
+}
+
+.schedule {
+  margin-block-start: clamp(32px, 6vw, 68px);
+}
+
+.schedule p {
+  margin-block: 0.65rem 0;
+}
+
+.lessons {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1.1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lessons li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  align-items: start;
+  gap: 0.6rem 1.5rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--button-radius);
+  background: var(--surface);
+}
+
+.lessons li p {
+  margin-block-start: 0.25rem;
+}
+
+.lessons li > p {
+  color: var(--gold);
+}
+
+@media (max-width: 640px) {
+  .lessons li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

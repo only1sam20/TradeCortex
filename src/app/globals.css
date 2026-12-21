@@ -352,6 +352,27 @@ button.button {
   margin-bottom: 0.45rem;
 }
 
+.phase-dates {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.86rem;
+}
+
+.phase-dates div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.45rem;
+}
+
+.phase-dates dt {
+  color: var(--muted);
+}
+
+.phase-dates dd {
+  margin: 0;
+}
+
 .guide-section {
   padding-block: clamp(36px, 6vw, 72px);
 }
@@ -368,7 +389,7 @@ button.button {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .header-row {
     flex-wrap: wrap;
   }
@@ -394,7 +415,9 @@ button.button {
     align-self: start;
     margin-block: 5px;
   }
+}
 
+@media (max-width: 760px) {
   .hero {
     grid-template-columns: 1fr;
   }

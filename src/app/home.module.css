@@ -1,0 +1,39 @@
+.copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.player {
+  width: min(48rem, calc(100% - 2 * var(--gutter)));
+  max-height: calc(100% - 2 * var(--gutter));
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.player::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+
+.playerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+
+.playerHeader h2 {
+  font-size: clamp(1.25rem, 4vw, 2rem);
+}
+
+.player iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-block-end: 12px;
+  border: 0;
+  background: var(--canvas);
+}

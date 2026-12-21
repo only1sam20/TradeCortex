@@ -1,0 +1,73 @@
+.page {
+  padding-block: clamp(40px, 6vw, 76px);
+}
+
+.page > section {
+  margin-block-start: clamp(36px, 6vw, 68px);
+  scroll-margin-top: 6rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+nav.actions {
+  margin-block-start: 1rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 0.9rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--divider);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  max-width: 72ch;
+  margin-block: 0.7rem;
+  color: var(--body-text);
+  white-space: pre-wrap;
+}
+
+.evidenceDialog {
+  width: min(50rem, calc(100% - 2 * var(--gutter)));
+  max-height: calc(100% - 2 * var(--gutter));
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.evidenceDialog::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+
+.evidenceHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 16px;
+}
+
+.evidenceDialog img {
+  width: 100%;
+  height: auto;
+  max-height: 65vh;
+  object-fit: contain;
+}

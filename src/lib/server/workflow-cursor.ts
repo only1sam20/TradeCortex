@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { guideSlug } from "@/lib/guide-links";
+import { contentSlug } from "@/lib/content-slug";
 
 const positionSchema = z.tuple([z.iso.datetime(), z.uuid()]);
 const lessonPositionSchema = z.number().int().min(1).max(2147483647);
@@ -60,12 +60,20 @@ export function readContentCursor(token: string, key: Buffer, scope: Scope) {
   return readCursor(token, key, scope, z.uuid());
 }
 
-const publicGuideScope = ["public-guides"] as const;
+type PublicSlugScope = "public-guides" | "public-mentorships";
 
-export function writeGuideCursor(slug: string, key: Buffer) {
-  return writeCursor(slug, key, publicGuideScope);
+export function writePublicSlugCursor(slug: string, key: Buffer, scope: PublicSlugScope) {
+  return writeCursor(slug, key, [scope]);
 }
 
-export function readGuideCursor(token: string, key: Buffer) {
-  return readCursor(token, key, publicGuideScope, guideSlug);
+export function readPublicSlugCursor(token: string, key: Buffer, scope: PublicSlugScope) {
+  return readCursor(token, key, [scope], contentSlug);
+}
+
+export function writePublicReviewCursor(position: Position, key: Buffer, mentorshipSlug: string | null) {
+  return writeCursor(position, key, ["public-reviews", mentorshipSlug]);
+}
+
+export function readPublicReviewCursor(token: string, key: Buffer, mentorshipSlug: string | null) {
+  return readCursor(token, key, ["public-reviews", mentorshipSlug], positionSchema);
 }

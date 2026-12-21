@@ -44,6 +44,9 @@ function apiResponse() {
     json(payload: unknown, status = 200, extraHeaders?: Record<string, string>) {
       return Response.json(payload, { status, headers: { ...extraHeaders, ...base } });
     },
+    binary(payload: BodyInit, contentType: string) {
+      return new Response(payload, { headers: { ...base, "Content-Type": contentType, "X-Content-Type-Options": "nosniff" } });
+    },
     empty() {
       return new Response(null, { status: 204, headers: base });
     },
