@@ -29,6 +29,7 @@ export default async function AdminPage() {
           <Link className="button button-outline" href="/admin/students" prefetch={false}>Student roster</Link>
           <Link className="button button-outline" href="/admin/lessons" prefetch={false}>Lessons</Link>
           <Link className="button button-outline" href="/admin/content" prefetch={false}>Content</Link>
+          <Link className="button button-outline" href="/admin/reviews" prefetch={false}>Reviews</Link>
         </>
       ) : founder ? (
         <>

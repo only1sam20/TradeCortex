@@ -16,7 +16,8 @@ export const accountPassword = z.string().refine(validStudentPassword);
 export const emailAddress = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const setupProof = z.tuple([z.string().regex(/^[a-f0-9]{64}$/), z.number().int()]);
 
-type RatePurpose = "setup_prepare" | "setup_accept" | "recovery_request" | "recovery_verify" | "recovery_complete";
+type RatePurpose = "setup_prepare" | "setup_accept" | "review_prepare" | "review_submit"
+  | "recovery_request" | "recovery_verify" | "recovery_complete";
 
 const authOptions = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 

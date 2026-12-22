@@ -29,7 +29,7 @@ const config: NextConfig = {
           ]),
         ],
       },
-      ...["/student/:path*", "/admin/:path*", "/sign-in", "/setup", "/recover/:path*", "/api/v1/:path*"].map((source) => ({
+      ...["/student/:path*", "/admin/:path*", "/sign-in", "/setup", "/recover/:path*", "/review/submit", "/api/v1/:path*"].map((source) => ({
         source,
         headers: privateHeaders,
       })),
