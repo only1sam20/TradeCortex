@@ -1,8 +1,10 @@
 import "server-only";
 
+import { after } from "next/server";
 import { z } from "zod";
 import { apiHandler, isSameOrigin, readJson, type ProblemCode } from "./api";
 import { accountFlowConfig, accountService, checkAccountRate, tokenDigest, type AccountFlowConfig } from "./account-flow";
+import { screenedReviewPolicy } from "./review-auto-approval";
 import { reviewEvidenceLimits } from "./review-evidence-config";
 import {
   clearReviewProof, noticeVersion, readReviewProof, reviewConsentNotice, reviewSessionExpiry, reviewToken, writeReviewProof,
@@ -120,7 +122,8 @@ export const submitReview = apiHandler(async (response, request: Request) => {
   const rate = await checkAccountRate(config.flow, request, "review_submit", proof.digest);
   if (rate.problem) return response.problem(rate.problem, { retryAfter: rate.retryAfter });
 
-  const { data, error, status } = await accountService(config.flow).rpc("submit_tc_review", {
+  const service = accountService(config.flow);
+  const { data, error, status } = await service.rpc("submit_tc_review", {
     p_token_digest: proof.digest, p_display_name: displayName, p_feedback: feedback,
     p_granted: consent.granted, p_notice_version: consent.noticeVersion, p_current_notice_version: config.consent.version,
     p_evidence_ids: evidenceIds,
@@ -134,6 +137,19 @@ export const submitReview = apiHandler(async (response, request: Request) => {
   }
   const result = submitted.safeParse(data);
   if (!result.success) return response.problem("TEMPORARILY_UNAVAILABLE");
+  const { submittedAt } = result.data;
   await clearReviewProof();
-  return response.json({ status: "pending", submittedAt: result.data.submittedAt });
+
+  const policy = consent.granted && evidenceIds.length === 0
+    ? screenedReviewPolicy(config.flow.environment, displayName, feedback) : null;
+  if (policy) {
+    after(async () => {
+      const publication = await service.rpc("auto_publish_tc_text_review", {
+        p_token_digest: proof.digest, p_submitted_at: submittedAt,
+        p_notice_version: config.consent.version, p_policy_version: policy,
+      }).abortSignal(AbortSignal.timeout(5000));
+      if (publication.error) console.warn("Automatic review publication was deferred.");
+    });
+  }
+  return response.json({ status: "pending", submittedAt });
 });
