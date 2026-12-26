@@ -7,7 +7,7 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 | Week 1 · Foundation | Local checks passed. Hosted sign-in and founder MFA passed on the protected preview. | Reproducible app, clean migration, synthetic seed, access checks and a protected preview from a recorded commit |
 | Weeks 2–3 · Enquiry to activation | Local and hosted acceptance passed. PR #1 merged and protected staged build verified. | Persisted enquiry, one enrolment, invitation delivery, setup, sign-in and verified recovery |
 | Week 4 · Market Structure pilot | Student and founder access workflows implemented and locally verified. Hosted Telegram acceptance is awaiting test destinations and accounts. | Correct private Telegram post, current membership and replay checks, independent lifetime access |
-| Weeks 5–6 · Complete the academy | Public publishing, contributor invitations and text review moderation verified locally. Evidence uploads, automatic screening and hosted acceptance are next. | Published academy content, founder workflows, consented reviews and evidence withdrawal |
+| Weeks 5–6 · Complete the academy | Public publishing, contributor submissions, text moderation and private evidence intake verified locally. Founder image moderation, cleanup and automatic screening are next. | Published academy content, founder workflows, consented reviews and evidence withdrawal |
 | Week 7 · Release verification | Planned | Traceability across 28 requirements, 63 operations and 38 planned checks, plus an isolated restore |
 | Week 8 · Stage and launch | Production preparation requested. Full candidate and production services are pending. | Verified staged candidate and Sam’s recorded production authorisation |
 
@@ -236,8 +236,14 @@ Times are West Africa Time (Africa/Lagos, UTC+01:00).
 - The integrated build passed lint, TypeScript and the 53-path, 63-operation OpenAPI check. The compiled app rejected signed-out calls to all five founder review operations. The HTTPS loopback browser check passed again at the three widths with RPC response fixtures. A signed-in founder walkthrough with the hosted Supabase project remains pending.
 - A Supabase migration dry run listed 16 pending migrations on the isolated preview, from `20261212000500` through `20261212002000`. The hosted contributor workflow also needs the approved consent notice and version, invitation lifetime and scoped service configuration. About Sam copy remains deferred at Sam’s request.
 
+## 22 December 2026, 21:11 WAT · Private evidence intake
+
+- Invited contributors can reserve an image, upload it privately without overwriting the original, verify it, remove it and select ready attachments for their submission. The server checks the actual size, raster format and pixel count and re-encodes a display copy with metadata stripped. Attachment settings in `.env.example` require an explicit allowlist and limits.
+- Applied `20261212002100_review_evidence_intake.sql` to the isolated PostgreSQL 18.6 database. All 28 new evidence intake checks and 161 related regression checks passed. Lint, TypeScript, the production build and the OpenAPI check passed. A local Chromium walkthrough with Supabase RPC and Storage fixtures verified a PNG upload, EXIF removal, rejection of false image bytes, removal and submission with one selected file. Text-only intake and the evidence withdrawal API also passed their local fixture regressions. [Supabase signed uploads](https://supabase.com/docs/guides/storage/uploads/standard-uploads) · [Sharp output metadata](https://sharp.pixelplumbing.com/api-output/)
+- A hosted Supabase dry run listed 17 pending migrations on `tradecortex-preview` through `20261212002100`. Hosted Storage acceptance, founder image moderation and actual object cleanup remain pending.
+
 ## Next step
 
-Complete private evidence upload and validation, and confirm the rules for automatic text review approval with Sam before enabling it. Sam supplies approved consent wording and version, privacy and withdrawal contact, retention periods, media and size limits, invitation lifetime and private handoff channel. Verify the contributor and moderation workflows against the protected preview after its pending migrations are applied.
+Complete private founder image previews and approval of selected evidence, then the cleanup workflow. Confirm the rules for automatic text review approval with Sam before enabling it. The protected preview still needs the approved consent notice, invitation lifetime, upload settings and pending migrations for hosted acceptance.
 
 The parallel hosted Market Structure walkthrough needs Sam’s authorized private TC27 test group and approval-based join invite, a live class destination, two distinct Class Recordings posts, a separate lifetime community invite and designated Telegram member and non-member accounts. Production cutover follows the hosted release checks, production configuration and restore rehearsal for the verified candidate.

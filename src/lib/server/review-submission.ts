@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { apiHandler, isSameOrigin, readJson, type ProblemCode } from "./api";
 import { accountFlowConfig, accountService, checkAccountRate, tokenDigest, type AccountFlowConfig } from "./account-flow";
+import { reviewEvidenceLimits } from "./review-evidence-config";
 import {
   clearReviewProof, noticeVersion, readReviewProof, reviewConsentNotice, reviewSessionExpiry, reviewToken, writeReviewProof,
 } from "./review-invite";
@@ -17,7 +18,10 @@ const submissionInput = z.strictObject({
   consent: z.strictObject({ granted: z.boolean(), noticeVersion }),
 });
 
-const availableForm = z.strictObject({ outcome: z.literal("ok"), expiresAt: z.iso.datetime() });
+export const currentEvidence = z.strictObject({
+  id: z.uuid(), state: z.enum(["reserved", "ready", "rejected", "purge_due"]), reservationExpiresAt: z.iso.datetime(),
+});
+const availableForm = z.strictObject({ outcome: z.literal("ok"), expiresAt: z.iso.datetime(), evidence: z.array(currentEvidence).default([]) });
 const submitted = z.strictObject({ outcome: z.literal("submitted"), submittedAt: z.iso.datetime() });
 const submitProblems = {
   invalid: "VALIDATION_FAILED",
@@ -26,19 +30,19 @@ const submitProblems = {
   evidence_not_ready: "EVIDENCE_NOT_READY",
 } as const satisfies Record<string, ProblemCode>;
 
-function reviewConfig() {
+export function reviewConfig() {
   const flow = accountFlowConfig();
   const consent = reviewConsentNotice();
   return flow?.auth.secureCookies && consent ? { flow, consent } : null;
 }
 
-function formDocument(version: string, expires: Date) {
+function formDocument(version: string, expires: Date, evidence: z.infer<typeof currentEvidence>[]) {
+  const limits = reviewEvidenceLimits();
   return {
     consentNoticeVersion: version,
     expiresAt: expires.toISOString(),
-    // The approved response requires positive bounds. An empty media allowlist disables attachments.
-    evidenceLimits: { mediaTypes: [], maxBytes: 1, maxCount: 1 },
-    evidence: [],
+    evidenceLimits: { mediaTypes: limits?.mediaTypes ?? [], maxBytes: limits?.maxBytes ?? 1, maxCount: limits?.maxCount ?? 1 },
+    evidence,
   };
 }
 
@@ -49,7 +53,7 @@ async function readAvailableForm(config: AccountFlowConfig, digest: string) {
   if (data?.outcome === "unavailable") return { problem: "CAPABILITY_UNAVAILABLE" } as const;
   const parsed = availableForm.safeParse(data);
   if (!parsed.success) return { problem: "TEMPORARILY_UNAVAILABLE" } as const;
-  return { expiresAt: parsed.data.expiresAt } as const;
+  return { expiresAt: parsed.data.expiresAt, evidence: parsed.data.evidence } as const;
 }
 
 export const prepareReview = apiHandler(async (response, request: Request) => {
@@ -73,7 +77,7 @@ export const prepareReview = apiHandler(async (response, request: Request) => {
     return response.problem("CAPABILITY_UNAVAILABLE");
   }
   await writeReviewProof(config.flow, digest, config.consent.version, expires);
-  return response.json(formDocument(config.consent.version, expires));
+  return response.json(formDocument(config.consent.version, expires, live.evidence));
 });
 
 export const readReview = apiHandler(async (response) => {
@@ -95,7 +99,7 @@ export const readReview = apiHandler(async (response) => {
   if (proof.version !== config.consent.version || expires.getTime() !== proof.expires.getTime()) {
     await writeReviewProof(config.flow, proof.digest, config.consent.version, expires);
   }
-  return response.json(formDocument(config.consent.version, expires));
+  return response.json(formDocument(config.consent.version, expires, live.evidence));
 });
 
 export const submitReview = apiHandler(async (response, request: Request) => {
@@ -111,7 +115,8 @@ export const submitReview = apiHandler(async (response, request: Request) => {
   if (proof.version !== config.consent.version || consent.noticeVersion !== proof.version) {
     return response.problem("CONSENT_NOTICE_CHANGED");
   }
-  if (evidenceIds.length) return response.problem("EVIDENCE_NOT_READY");
+  const limits = reviewEvidenceLimits();
+  if (evidenceIds.length > (limits?.maxCount ?? 0)) return response.problem("EVIDENCE_NOT_READY");
   const rate = await checkAccountRate(config.flow, request, "review_submit", proof.digest);
   if (rate.problem) return response.problem(rate.problem, { retryAfter: rate.retryAfter });
 

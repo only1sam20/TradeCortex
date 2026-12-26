@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import account from "@/components/account.module.css";
+import { ReviewAttachments, type BrowserStorage, type EvidenceLimits, type EvidenceState } from "./review-attachments";
 import styles from "./review-form.module.css";
 
 type Notice = { version: string; notice: string };
 type FormState = { kind: "checking" } | { kind: "unavailable" } | { kind: "try_later" }
-  | { kind: "ready"; version: string } | { kind: "refreshing_notice" } | { kind: "refresh_notice" };
+  | { kind: "ready"; version: string; limits: EvidenceLimits; evidence: EvidenceState[] }
+  | { kind: "refreshing_notice" } | { kind: "refresh_notice" };
 type FieldErrors = { displayName?: string; feedback?: string };
 
 function post(path: string, body: object) {
@@ -24,10 +26,10 @@ async function readForm(token?: string): Promise<FormState> {
       : await post("/api/v1/review-invitations/prepare", { token });
     if (response.status === 429 || response.status >= 500) return { kind: "try_later" };
     if (!response.ok) return { kind: "unavailable" };
-    const result: unknown = await response.json();
-    if (result && typeof result === "object" && "consentNoticeVersion" in result
-      && typeof result.consentNoticeVersion === "string" && result.consentNoticeVersion.length > 0) {
-      return { kind: "ready", version: result.consentNoticeVersion };
+    const result = await response.json() as { consentNoticeVersion?: string; evidenceLimits?: EvidenceLimits; evidence?: EvidenceState[] };
+    if (typeof result?.consentNoticeVersion === "string" && result.consentNoticeVersion.length > 0
+      && Array.isArray(result.evidenceLimits?.mediaTypes) && Array.isArray(result.evidence)) {
+      return { kind: "ready", version: result.consentNoticeVersion, limits: result.evidenceLimits, evidence: result.evidence };
     }
   } catch {
     return { kind: "try_later" };
@@ -37,7 +39,7 @@ async function readForm(token?: string): Promise<FormState> {
 
 const serviceUnavailable = "Review submission is temporarily unavailable. Try again shortly.";
 
-export function ReviewForm({ notice }: { notice: Notice | null }) {
+export function ReviewForm({ notice, storage }: { notice: Notice | null; storage: BrowserStorage | null }) {
   const router = useRouter();
   const [form, setForm] = useState<FormState>({ kind: "checking" });
   const [displayName, setDisplayName] = useState("");
@@ -46,6 +48,8 @@ export function ReviewForm({ notice }: { notice: Notice | null }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [attachmentsBusy, setAttachmentsBusy] = useState(false);
+  const [attachmentsRevision, setAttachmentsRevision] = useState(0);
   const [received, setReceived] = useState(false);
   const [noticeChanged, setNoticeChanged] = useState(false);
   const attempted = useRef(false);
@@ -91,7 +95,7 @@ export function ReviewForm({ notice }: { notice: Notice | null }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current || form.kind !== "ready" || form.version !== notice?.version) return;
+    if (sending.current || attachmentsBusy || form.kind !== "ready" || form.version !== notice?.version) return;
 
     const name = displayName.trim();
     const text = feedback.trim();
@@ -109,9 +113,10 @@ export function ReviewForm({ notice }: { notice: Notice | null }) {
 
     sending.current = true;
     setBusy(true);
+    const evidenceIds = new FormData(event.currentTarget).getAll("evidenceChoice");
     try {
       const response = await post("/api/v1/review-submission/submit", {
-        displayName: name, feedback: text, evidenceIds: [],
+        displayName: name, feedback: text, evidenceIds,
         consent: { granted: consent, noticeVersion: form.version },
       });
       const result = await response.json().catch(() => null);
@@ -121,6 +126,12 @@ export function ReviewForm({ notice }: { notice: Notice | null }) {
         setForm({ kind: "unavailable" });
       } else if (response.status === 409 && result?.code === "CONSENT_NOTICE_CHANGED") {
         await refreshNotice();
+      } else if (response.status === 409 && result?.code === "EVIDENCE_NOT_READY") {
+        const current = await readForm();
+        setConsent(false);
+        setAttachmentsRevision((version) => version + 1);
+        setForm(current);
+        setMessage("Check which images are ready and choose again.");
       } else if (response.status === 422) {
         setMessage("Check your display name and feedback, then try again.");
       } else {
@@ -173,19 +184,22 @@ export function ReviewForm({ notice }: { notice: Notice | null }) {
         {errors.feedback && <p id="review-feedback-error" className={styles.error}>{errors.feedback}</p>}
       </div>
 
-      <fieldset className={styles.consent} disabled={busy}>
+      <ReviewAttachments key={attachmentsRevision} initial={form.evidence} limits={form.limits} storage={storage}
+        disabled={busy} onChange={() => setConsent(false)} onBusy={setAttachmentsBusy} />
+
+      <fieldset className={styles.consent} disabled={busy || attachmentsBusy}>
         <legend>Publication consent</legend>
         {noticeChanged && <p role="status">The notice has changed. Read it and make your choice again.</p>}
         <p id="review-consent-notice" className={styles.notice}>{notice.notice}</p>
         <label className={styles.choice}>
           <input type="checkbox" name="publicationConsent" checked={consent} aria-describedby="review-consent-notice"
             onChange={(event) => setConsent(event.target.checked)} />
-          <span>I agree to publish my display name and feedback if Sam approves my review.</span>
+          <span>I agree to publish my display name, feedback and selected images if Sam approves them.</span>
         </label>
       </fieldset>
 
       <p role="alert" hidden={!message} className={styles.error}>{message}</p>
-      <button className="button button-primary" type="submit" disabled={busy}>
+      <button className="button button-primary" type="submit" disabled={busy || attachmentsBusy}>
         {busy ? "Submitting review…" : "Submit review"}
       </button>
     </form>

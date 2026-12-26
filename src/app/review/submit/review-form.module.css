@@ -50,3 +50,13 @@
   background: var(--canvas);
   resize: vertical;
 }
+.attachments {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding-inline-start: 1.3rem;
+}
+
+.attachments li > button {
+  margin: 0.4rem 0.4rem 0 0;
+}

@@ -108,8 +108,9 @@ select is(public.read_tc_review_form('not-a-digest')->>'outcome', 'unavailable',
 select is(public.read_tc_review_form(repeat('b', 64))->>'outcome', 'ok',
     'A failed replacement leaves the other invitation usable');
 select ok(public.read_tc_review_form(repeat('d', 64)) ? 'expiresAt'
-    and public.read_tc_review_form(repeat('d', 64)) - array['outcome','expiresAt'] = '{}'::jsonb,
-    'A current form exposes only its expiration and outcome');
+    and public.read_tc_review_form(repeat('d', 64))->'evidence' = '[]'::jsonb
+    and public.read_tc_review_form(repeat('d', 64)) - array['outcome','expiresAt','evidence'] = '{}'::jsonb,
+    'A current form exposes only its expiration, attachment states and outcome');
 select is(public.submit_tc_review(repeat('d',64), 'Synthetic name', 'Synthetic feedback', true, 'v1', 'v2', '{}')->>'outcome',
     'consent_notice_changed', 'A stale notice cannot seal consent');
 select is(public.submit_tc_review(repeat('d',64), 'Synthetic name', 'Synthetic feedback', true, 'v1', 'v1',

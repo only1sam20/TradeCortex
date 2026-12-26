@@ -4,8 +4,8 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { authConfig } from "./config";
 import { type PublicRead, publicProviderProblem } from "./public-supabase";
+import { readBoundedReviewImage, reviewDerivativeLimit } from "./review-image-bytes";
 
-const derivativeLimit = 4 * 1024 * 1024;
 const derivativeTypes = {
   "image/webp": [".webp"],
   "image/png": [".png"],
@@ -48,31 +48,6 @@ async function lookupSource(client: NonNullable<ReturnType<typeof evidenceClient
   return { data: source };
 }
 
-async function readBounded(stream: ReadableStream): Promise<Uint8Array<ArrayBuffer> | null> {
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!(value instanceof Uint8Array) || value.byteLength > derivativeLimit - size) return null;
-      chunks.push(value);
-      size += value.byteLength;
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return bytes;
-}
-
 function marker(bytes: Uint8Array, at: number, expected: readonly number[]) {
   return expected.every((value, index) => bytes[at + index] === value);
 }
@@ -113,7 +88,7 @@ export async function readPublicReviewEvidence(reviewId: string, evidenceId: str
     return { problem: "TEMPORARILY_UNAVAILABLE" };
   }
   if (!data) return { problem: "RESOURCE_UNAVAILABLE" };
-  const bytes = await readBounded(data).catch(() => null);
+  const bytes = await readBoundedReviewImage(data, reviewDerivativeLimit).catch(() => null);
   if (!bytes || !matchesRaster(bytes, mediaType)) return { problem: "RESOURCE_UNAVAILABLE" };
 
   // The provider download may finish after a founder withdraws approval or consent.
