@@ -53,7 +53,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ reviewI
       </section>
       {latestSubmission && (
         <ReviewModeration key={latestSubmission.id} id={review.id} state={review.state} revisionId={latestSubmission.id}
-          etag={reviewEtag(version)} hasConsent={Boolean(latestSubmission.consentVersion && latestSubmission.consentedAt && !latestSubmission.consentRevokedAt)} />
+          etag={reviewEtag(version)} displayName={latestSubmission.displayName} evidence={latestSubmission.evidence}
+          hasConsent={Boolean(latestSubmission.consentVersion && latestSubmission.consentedAt && !latestSubmission.consentRevokedAt)} />
       )}
     </EnquiryFrame>
   );

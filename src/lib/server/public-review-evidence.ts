@@ -21,7 +21,7 @@ const evidenceSource = z.strictObject({
 });
 type EvidenceSource = z.infer<typeof evidenceSource>;
 
-function evidenceClient() {
+export function evidenceClient() {
   const config = authConfig();
   const key = process.env.SUPABASE_SECRET_KEY?.trim();
   if (!config || !key?.startsWith("sb_secret_")) return null;
@@ -37,7 +37,13 @@ async function lookupSource(client: NonNullable<ReturnType<typeof evidenceClient
     p_review_id: reviewId, p_evidence_id: evidenceId,
   });
   if (error) return publicProviderProblem(error, status);
-  if (data?.outcome === "unavailable") return { problem: "RESOURCE_UNAVAILABLE" };
+  return parseEvidenceSource(data, evidenceId);
+}
+
+export function parseEvidenceSource(data: unknown, evidenceId: string): PublicRead<EvidenceSource> {
+  if (data && typeof data === "object" && "outcome" in data && data.outcome === "unavailable") {
+    return { problem: "RESOURCE_UNAVAILABLE" };
+  }
   const result = evidenceSource.safeParse(data);
   if (!result.success) return { problem: "INTERNAL_ERROR" };
   const source = result.data;
@@ -75,8 +81,13 @@ export async function readPublicReviewEvidence(reviewId: string, evidenceId: str
   }
   const client = evidenceClient();
   if (!client) return { problem: "TEMPORARILY_UNAVAILABLE" };
+  return deliverReviewDerivative(client, () => lookupSource(client, reviewId.toLowerCase(), evidenceId.toLowerCase()));
+}
 
-  const source = await lookupSource(client, reviewId.toLowerCase(), evidenceId.toLowerCase());
+export async function deliverReviewDerivative(client: NonNullable<ReturnType<typeof evidenceClient>>,
+  lookup: () => Promise<PublicRead<EvidenceSource>>)
+  : Promise<PublicRead<{ bytes: Uint8Array<ArrayBuffer>; contentType: EvidenceSource["mediaType"] }>> {
+  const source = await lookup();
   if (source.problem) return source;
   const { displayKey, mediaType } = source.data;
   const { data, error } = await client.storage.from("review-evidence").download(displayKey).asStream();
@@ -92,7 +103,7 @@ export async function readPublicReviewEvidence(reviewId: string, evidenceId: str
   if (!bytes || !matchesRaster(bytes, mediaType)) return { problem: "RESOURCE_UNAVAILABLE" };
 
   // The provider download may finish after a founder withdraws approval or consent.
-  const current = await lookupSource(client, reviewId.toLowerCase(), evidenceId.toLowerCase());
+  const current = await lookup();
   if (current.problem) return current;
   if (current.data.displayKey !== displayKey || current.data.mediaType !== mediaType) {
     return { problem: "RESOURCE_UNAVAILABLE" };

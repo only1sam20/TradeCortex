@@ -5,6 +5,7 @@ import type { ProblemCode } from "./api";
 import { inboxActor } from "./enquiries";
 import { parsePublicListQuery, type PublicListQuery } from "./public-pagination";
 import { createReviewInvite } from "./review-invite";
+import { deliverReviewDerivative, evidenceClient, parseEvidenceSource } from "./public-review-evidence";
 import { readAdminCursor, workflowKey, writeAdminCursor } from "./workflow-cursor";
 
 export { inboxActor as founderReviewAccess };
@@ -146,6 +147,17 @@ export async function listAdminReviews(founder: Founder, query: ReviewQuery)
 export async function readAdminReview(founder: Founder, id: string) {
   const { data, error, status } = await founder.client.rpc("read_tc_admin_review", { p_review_id: id });
   return error ? providerProblem(error, status) : readRecord(data, id, "read");
+}
+
+export async function readAdminReviewEvidence(founder: Founder, reviewId: string, evidenceId: string) {
+  const storage = evidenceClient();
+  if (!storage) return { problem: "TEMPORARILY_UNAVAILABLE" } as const;
+  return deliverReviewDerivative(storage, async () => {
+    const { data, error, status } = await founder.client.rpc("read_tc_admin_review_evidence", {
+      p_review_id: reviewId, p_evidence_id: evidenceId,
+    });
+    return error ? providerProblem(error, status) : parseEvidenceSource(data, evidenceId);
+  });
 }
 
 export async function registerReview(founder: Founder, id: string, input: ReviewEligibility) {

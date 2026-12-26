@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import type { AdminReview, ReviewDecision } from "@/lib/server/admin-reviews";
 import { useHydrated } from "@/lib/use-hydrated";
+import { ReviewEvidence } from "@/app/reviews/review-evidence";
 import styles from "../enquiries/inbox.module.css";
 
 type Action = ReviewDecision["action"];
@@ -12,7 +13,7 @@ type Notice = { message: string; error?: true; refresh?: true };
 const actions: Record<Action, { label: string; confirm: string; success: string }> = {
   publish: {
     label: "Publish review",
-    confirm: "The selected text will appear publicly on Reviews & Progress. Check authenticity and privacy before confirming.",
+    confirm: "The review text and any selected images will appear publicly on Reviews & Progress. Check authenticity and privacy before confirming.",
     success: "Review published.",
   },
   return_for_edits: {
@@ -42,17 +43,20 @@ function moderationError(status: number, code?: string): Notice {
   return { message: "Reload the review to confirm its saved status.", error: true, refresh: true };
 }
 
-export function ReviewModeration({ id, state, revisionId, etag, hasConsent }: {
+export function ReviewModeration({ id, state, revisionId, etag, hasConsent, displayName, evidence }: {
   id: string;
   state: AdminReview["state"];
   revisionId: string;
   etag: string;
   hasConsent: boolean;
+  displayName: string;
+  evidence: NonNullable<AdminReview["latestSubmission"]>["evidence"];
 }) {
   const router = useRouter();
   const ready = useHydrated();
   const inFlight = useRef(false);
   const [confirmation, setConfirmation] = useState<Action | null>(null);
+  const [selection, setSelection] = useState<string[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshing, refresh] = useTransition();
@@ -69,7 +73,8 @@ export function ReviewModeration({ id, state, revisionId, etag, hasConsent }: {
     setBusy(true);
     setNotice(null);
     try {
-      const decision: ReviewDecision = action === "publish" ? { action, revisionId, approvedEvidenceIds: [] } : { action, revisionId };
+      const approvedEvidenceIds = evidence.filter(({ id }) => selection.includes(id)).map(({ id }) => id);
+      const decision: ReviewDecision = action === "publish" ? { action, revisionId, approvedEvidenceIds } : { action, revisionId };
       const response = await fetch(`/api/v1/admin/reviews/${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", "If-Match": etag },
@@ -93,11 +98,34 @@ export function ReviewModeration({ id, state, revisionId, etag, hasConsent }: {
 
   const allowWithdrawal = hasConsent && state !== "invited";
   const canAct = state === "pending" || state === "published" || allowWithdrawal;
-  if (!canAct && !notice) return null;
+  if (!canAct && !notice && !evidence.length) return null;
 
   return (
     <section className={styles.panel} aria-labelledby="review-moderation-heading" aria-busy={busy || refreshing}>
       <h2 id="review-moderation-heading">Moderation</h2>
+      {evidence.length > 0 && (
+        <fieldset className={styles.panel} disabled={Boolean(confirmation) || busy || refreshing}>
+          <legend>Private evidence</legend>
+          {state === "pending" && hasConsent && <p>Open each image before selecting it for publication.</p>}
+          <ul>
+            {evidence.map((image, index) => (
+              <li key={image.id}>
+                <ReviewEvidence id={image.id} path={image.previewPath} displayName={displayName}
+                  position={index + 1} total={evidence.length} />
+                {state === "pending" && hasConsent && (
+                  <label>
+                    <input type="checkbox" checked={selection.includes(image.id)} onChange={(event) => {
+                      const checked = event.target.checked;
+                      setSelection((current) => checked ? [...current, image.id] : current.filter((id) => id !== image.id));
+                    }} />{" "}Publish image {index + 1}
+                  </label>
+                )}
+                {image.approved && <span> Approved for publication</span>}
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
       {state === "pending" && !hasConsent && (
         <p>A contributor must give publication consent before this review can be published.</p>
       )}
